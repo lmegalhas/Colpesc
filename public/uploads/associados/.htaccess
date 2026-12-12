@@ -1,0 +1,8 @@
+# Bloqueia listagem de diretório
+Options -Indexes
+
+# Bloqueia execução de PHP em uploads de associados
+<FilesMatch "\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

@@ -1,0 +1,14 @@
+RewriteEngine On
+
+
+AddDefaultCharset UTF-8
+
+
+RewriteRule ^app/ - [F]
+RewriteRule ^storage/ - [F]
+
+
+RewriteRule ^public/ - [L]
+
+
+RewriteRule ^(.*)$ public/$1 [L]

@@ -1,0 +1,71 @@
+Descricao detalhada do codigo (Colonia Z-35)
+============================================
+
+Nucleo de seguranca e infra (db.php)
+- Sessao: inicia se ausente; helpers de permissao (can_edit, is_readonly, require_edit_permission).
+- CSRF: get_csrf_token, verify_csrf_token, require_csrf_token em formularios POST/GET sensiveis.
+- Conexao: PDO pgsql ($db_host, $db_port, $db_name, $db_user, $db_pass) com ERRMODE_EXCEPTION e FETCH_ASSOC.
+- IP block: ip_bloqueado consulta blocked_ips; se bloqueado, responde 403 antes de carregar paginas.
+- Auditoria de sessao: track_admin_session registra/atualiza admin_sessions (session_id unico, IP, user agent, last_seen), encerra se logout_at setado ou admin bloqueado; limpa sessoes antigas (90d) e encerradas (120d).
+- Schema bootstrap: cria tabelas se nao existirem (admins, associados, documentos, chat_messages, admin_sessions, blocked_ips) e aplica migracoes (ADD COLUMN IF NOT EXISTS, cria tabelas faltantes).
+- Admin inicial: se tabela admins vazia, cria admin/admin com senha aleatoria em admin_password.txt; garante pelo menos um is_super se ja houver dados.
+- Normalizacoes: permissao edit por padrao, bloqueado false, remove IPs duplicados; encerra fluxo se IP bloqueado.
+
+Autenticacao
+- login.php: autentica admin (nao super). Rate limit 5 tentativas/5 min com atraso 300ms em falha. Se sucesso: session_regenerate_id, limpa admin_sessions da session_id, seta admin_id/admin_nome/is_super/perm_nivel, limpa tentativas, chama track_admin_session e redireciona para index.php. Bloqueia se admin.bloqueado.
+- login_super.php: autentica apenas is_super=true. Rate limit separado. Em sucesso: seta super_admin_id, admin_id, admin_nome, is_super=true, perm_nivel conforme banco, limpa tentativas, track_admin_session, vai para painel_admin.php. Bloqueia super se flag bloqueado.
+- logout.php: marca logout_at na admin_sessions da session_id e destroi sessao; volta ao login.php.
+
+Layout compartilhado
+- sidebar.php: exige admin_id autenticado; calcula pagina atual; exibe menu condicional (novo/gerar doc/backup/painel super). Inclui toggle de tema, comportamento mobile (abrir/fechar sidebar) e injeta nome do admin logado.
+
+Associados (CRUD/listagens)
+- index.php: dashboard/lista com filtros de busca (nome, cpf, matricula, telefone, apelido) e status; ordenacao (nome/matricula/criado_em); paginacao com limites 10/25/50/100. Mostra cards de estatisticas (total/ativos/inativos). Acao de excluir associado (POST com CSRF) remove documentos e registro em transacao. Diferencia modo somente leitura (perm_nivel read) bloqueando acoes destrutivas.
+- cadastro.php: formulario completo de associado dividido em secoes (identificacao, documentos, contato/endereco, embarcacao/observacoes). Valida nome obrigatorio, normaliza data de cadastro (hoje se invalida), aplica defaults (cidade/estado/UF/situacao/status). Upload de foto: valida MIME (jpeg/png/webp), limite 5MB, regrava como PNG (imagecreatefromstring + imagepng) para neutralizar payloads. Inserts usam RETURNING id; updates montam SET dinamico. Campos assistidos: RG/CPF/CTPS/titulo/CEI/NIT/CAEPF/RGP/datas, estado civil, conjuge, naturalidade, endereco completo, profissao/tipo/nome embarcacao, observacoes. Modo somente leitura desabilita form.
+- aniversariantes.php: lista associados por mes (query com TO_DATE/EXTRACT); mostra aniversariantes do mes selecionado e banner para aniversariantes de hoje; link para cadastro.php do aniversariante.
+
+Documentos
+- gerar_doc.php: busca associados com transliteracao de acentos e matricula; seleciona associado e exibe grade de documentos agrupados (Identificacao, Declaracoes, Seguro-Defeso, INSS, Outros). Cada card abre docs/doc_<slug>.php?id=... em nova aba; desabilita quando nenhum associado selecionado. Mostra barra com dados do associado (matricula, CPF, RGP, status) e link para editar.
+- documentos.php: historico de documentos (join com associados). Busca por nome/titulo/tipo; lista com titulo, associado, tipo, data. Permite ver conteudo (abre modal com slug extraido do campo conteudo e link para imprimir via template docs/doc_<slug>.php?id=...&print=1). Excluir documento via GET del (sem CSRF) bloqueado em modo read. Mostra alertas de readonly e exclusao.
+- relatorios.php: painel de relatorios dinamicos. Entrada data_ini (default ultimos 30 dias). Calcula ativos desde a data, novos cadastrados/lista de contatos, listas completas por sexo (mulheres/homens), contagem por bairro e por logradouro, total zona rural, filtros por bairro/logradouro com tabelas detalhadas. Botoes para abrir relatorio_doc.php em diferentes modos.
+- relatorio_doc.php: gera pagina imprimivel/PDF (HTML simples) com toolbar de imprimir/voltar. Tipos: periodo (ativos e novos desde data_ini + lista de contatos), mulheres/homens (tabelas completas), bairro_logradouro (contagens gerais e listas filtradas por bairro/logradouro). Usa h() para escapar e imprime data atual por extenso.
+- doc templates (docs/doc_*.php): cada slug corresponde a um modelo (ficha, carteira, filiacao, residencia_mpa, residencia_mte, procuracao, sdpa, termo_inss1, termo_inss2, autorizacao, desligamento etc.), consumidos pelo gerar_doc.php e links de relatorio/modal.
+
+Chat interno
+- chat.php: interface do chat. Carrega ultimas 50 mensagens, permite filtrar e anexar associado (lista com filtros de busca/status/ordem). Envia via fetch para chat_send.php; recebe SSE de chat_stream.php (Last-Event-ID, heartbeat). Super admin pode limpar historico (POST com CSRF -> TRUNCATE chat_messages). Renderiza acoes rapidas para associado vinculado (ver/gerar doc/excluir, respeitando perm_nivel).
+- chat_send.php: endpoint POST JSON; exige autenticacao e CSRF. Valida mensagem (0-800 chars, normaliza quebras) e associado opcional (verifica id, constroi label com matricula). Insere em chat_messages e retorna id; responde 400 em mensagem vazia sem anexo.
+- chat_stream.php: SSE. Libera lock de sessao, envia retry 3s, carrega historico inicial (ultimos 50) quando lastId=0, depois envia novos >lastId em batches de ate 100. Payload inclui se a mensagem e do proprio usuario. Heartbeat a cada 15s; encerra apos ~25s ou se conexao abortada, forcando reconexao do cliente.
+
+Administracao
+- admins.php: gerencia contas (apenas super). Lista admins com badge de bloqueio. Cria/edita (valida nome/login/senha; checa login duplicado). Bloquear/desbloquear admin marca blocked e encerra admin_sessions em aberto. Excluir admin: so super, nao pode excluir a si mesmo, nem ultimo admin. Form de novo/editar com CSRF. Permissao read nao altera nada; super habilita botoes.
+- painel_admin.php: restrito a super_admin_id. Acoes destrutivas exigem senha atual e CSRF: TRUNCATE documentos; TRUNCATE documentos+associados (com transacao); DROP SCHEMA public + recreate + grants (derruba tudo e redireciona para login); bloquear/desbloquear IP com motivo; remover IP; atualizar permissao de admins (read/edit). Tambem encerra sessoes via admin_sessions (logout_at) e exibe mensagens de sucesso/erro.
+- backup.php: apenas super. POST com CSRF cria dump manual (admins, associados, documentos) com TRUNCATE + INSERT; salva em backups/backup_<timestamp>.sql e copia em backups/copias/. Permite download (POST download param) e exclusao (POST del) validando nome do arquivo por regex. Lista backups com tamanho/data, mostra estatisticas de tabelas. UI com tema/toggle.
+
+Outros endpoints e paginas
+- resetsenha.php: desativado (403 Recurso desativado).
+- favicon/site.webmanifest/icones: assets PWA/ico. CSS em css/style.css, css/stylelogin.css, css/cadastro.css.
+- chat_send/chat_stream usam session_write_close para nao travar outras paginas enquanto SSE fica aberto.
+
+Dados e tabelas (criacao automatica em db.php)
+-- admins(id serial, nome, login unico, senha bcrypt, is_super bool, permissao text default edit, bloqueado bool, criado_em timestamp)
+-- associados(campos cadastrais completos, foto opcional, criado_em timestamp, defaults para cidade/estado/situacao)
+-- documentos(id serial, associado_id fk, tipo, titulo, conteudo text, criado_em timestamp)
+-- chat_messages(id serial, admin_id fk, autor_nome, mensagem, associado_id fk nullable, associado_nome, criado_em timestamp)
+-- admin_sessions(id serial, admin_id fk, session_id unico, ip, user_agent, created_at, last_seen, logout_at)
+-- blocked_ips(id serial, ip unico, motivo, criado_em timestamp)
+
+Seguranca aplicada
+- CSRF tokens em formularios sensiveis.
+- Rate limit de login (admin e super) com atraso de 300ms em falha.
+- Auditoria de sessao: registro/refresh em admin_sessions; revoga se logout_at setado ou admin bloqueado; limpeza periodica.
+- Bloqueio de IP antes de carregar paginas (blocked_ips).
+- Modo somente leitura para permissao read bloqueia edits/exclusoes/geracao de documentos.
+- Upload de fotos validado (MIME, tamanho, regravacao em PNG) para neutralizar payloads.
+- SSE do chat libera lock de sessao para evitar travas de concorrencia.
+
+Fluxo geral de uso
+- Login (login.php ou login_super.php) -> dashboard index.php -> navegar via sidebar.
+- CRUD de associados em cadastro.php; emitir documentos em gerar_doc.php; ver historico em documentos.php.
+- Relatorios e impressao em relatorios.php / relatorio_doc.php; aniversarios em aniversariantes.php.
+- Chat em tempo quase real via chat.php (chat_send/chat_stream).
+- Super admin: gerenciar admins, IPs, permissoes e limpeza em painel_admin.php; backups em backup.php.

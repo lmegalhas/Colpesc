@@ -1,0 +1,23 @@
+/* cadastro.css — Estilos específicos do formulário de cadastro */
+
+.page-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
+}
+
+/* Overrides de coluna no form */
+@media(max-width: 1100px) {
+    .col-6  { grid-column: span 12; }
+    .col-4  { grid-column: span 6;  }
+}
+@media(max-width: 760px) {
+    .col-2, .col-3, .col-4 { grid-column: span 6; }
+    .col-1  { grid-column: span 3; }
+    .col-6  { grid-column: span 12; }
+}
+@media(max-width: 480px) {
+    .col-1, .col-2, .col-3, .col-4, .col-6 { grid-column: span 12; }
+}
