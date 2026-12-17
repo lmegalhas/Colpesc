@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/doc_base.php';
 registrarDocumentoNoHistorico('Procuração Seguro-Defeso', 'Procuração - ' . $assoc['nome'], 'procuracao');
 docHead('Procuração Seguro-Defeso – ' . $assoc['nome'], $autoprint);

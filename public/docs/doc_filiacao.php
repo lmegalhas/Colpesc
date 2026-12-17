@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 // CORREÇÃO 1: garantir sessão iniciada antes de qualquer uso de $_SESSION
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -69,9 +69,9 @@ if (!defined('COL_CPF_PRES'))   define('COL_CPF_PRES',   '371.019.512-87');
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" type="image/svg+xml" href="/prog_colonia/favicon.svg">
-<link rel="icon" type="image/png" href="/prog_colonia/favicon-96x96.png" sizes="96x96">
-<link rel="shortcut icon" href="/prog_colonia/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" href="../favicon-96x96.png" sizes="96x96">
+<link rel="shortcut icon" href="../favicon.ico">
 <title>Declaração de Filiação — <?= htmlspecialchars($nome) ?></title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -284,7 +284,7 @@ body {
     <div class="header-wrap">
         <div class="header-inner">
             <!-- CORREÇÃO 5: caminho corrigido com barras normais (compatível com Linux/Apache) -->
-            <img class="brasao" src="/prog_colonia/public/web-app-manifest-512x512.png" alt="Brasão" width="78" height="79">
+            <img class="brasao" src="../public/web-app-manifest-512x512.png" alt="Brasão" width="78" height="79">
             <div class="header-titles">
                 <p class="header-title">MINISTÉRIO DA AGRICULTURA, PECUÁRIA E ABASTECIMENTO</p>
                 <p class="header-title">SECRETARIA DE AQUICULTURA E PESCA</p>

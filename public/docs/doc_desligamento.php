@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/doc_base.php';
 registrarDocumentoNoHistorico('Solicitação de Desligamento', 'Desligamento - ' . $assoc['nome'], 'desligamento');
 docHead('Solicitação de Desligamento – ' . $assoc['nome'], $autoprint);

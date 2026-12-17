@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 // Marca término da sessão atual para auditoria
 $sid = session_id();

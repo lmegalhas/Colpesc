@@ -1,5 +1,7 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
+
+header('Content-Type: application/json');
 
 if (empty($_SESSION['admin_id'])) {
     http_response_code(401);
@@ -7,23 +9,24 @@ if (empty($_SESSION['admin_id'])) {
     exit;
 }
 
-header('Content-Type: application/json');
 require_csrf_token();
-// Libera lock de sessão após validar (não precisa mantê-la aberta durante o envio)
-session_write_close();
 
-$mensagem = trim($_POST['mensagem'] ?? '');
-
-// Rate limit simples (janela curta, limite alto)
-$janela = 10; // segundos
-$limite = 20; // mensagens por janela
+$janela = 10;
+$limite = 20;
 $agora = time();
-$_SESSION['chat_times'] = array_filter($_SESSION['chat_times'] ?? [], fn($t) => ($agora - $t) < $janela);
+$_SESSION['chat_times'] = array_filter(
+    $_SESSION['chat_times'] ?? [],
+    fn($t) => ($agora - $t) < $janela
+);
 if (count($_SESSION['chat_times']) >= $limite) {
     http_response_code(429);
     echo json_encode(['ok' => false, 'error' => 'rate_limit']);
     exit;
 }
+$_SESSION['chat_times'][] = $agora;
+session_write_close();
+
+$mensagem = trim($_POST['mensagem'] ?? '');
 
 // Limita tamanho e quebra linhas extras
 $mensagem = mb_substr($mensagem, 0, 800);
@@ -44,63 +47,86 @@ if ($assocRaw !== '' && ctype_digit($assocRaw)) {
     }
 }
 
-if ($mensagem === '' && !$assocId && empty($_FILES['arquivo']['tmp_name'])) {
+$temArquivo = !empty($_FILES['arquivo']['tmp_name']) && ($_FILES['arquivo']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK;
+
+if ($mensagem === '' && !$assocId && !$temArquivo) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'mensagem_vazia']);
     exit;
 }
 
+// Valida o anexo ANTES de gravar a mensagem, para não deixar mensagens órfãs
+$anexo = null;
+if ($temArquivo) {
+    $erroAnexo = null;
+    $size = (int)($_FILES['arquivo']['size'] ?? 0);
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($_FILES['arquivo']['tmp_name']) ?: 'application/octet-stream';
+    $permitidos = [
+        'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'text/plain',
+    ];
+    if (!can_edit()) {
+        $erroAnexo = 'readonly';
+    } elseif (!$assocId) {
+        $erroAnexo = 'assoc_obrigatorio_para_arquivo';
+    } elseif (!in_array($mime, $permitidos, true)) {
+        $erroAnexo = 'tipo_invalido';
+    } elseif ($size <= 0 || $size > 15 * 1024 * 1024) {
+        $erroAnexo = 'arquivo_grande';
+    }
+    if ($erroAnexo !== null) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $erroAnexo]);
+        exit;
+    }
+    $anexo = [
+        'tmp'  => $_FILES['arquivo']['tmp_name'],
+        'mime' => $mime,
+        'size' => $size,
+        'nome' => sanitizar_nome_arquivo((string)($_FILES['arquivo']['name'] ?? ''), 'arquivo'),
+    ];
+}
+
 try {
-    $stmt = $pdo->prepare("INSERT INTO chat_messages (admin_id, autor_nome, mensagem, associado_id, associado_nome) VALUES (?, ?, ?, ?, ?)");
+    $path = null;
+    if ($anexo) {
+        $bin = file_get_contents($anexo['tmp']);
+        $path = $bin === false ? null : store_file($bin, $anexo['nome'], $anexo['mime'], $assocId, (int)$_SESSION['admin_id']);
+        if (!$path) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'falha_ao_salvar_arquivo']);
+            exit;
+        }
+    }
+
+    $pdo->beginTransaction();
+    $stmt = $pdo->prepare("INSERT INTO chat_messages (admin_id, autor_nome, mensagem, associado_id, associado_nome, arquivo_path, arquivo_nome) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id");
     $stmt->execute([
         $_SESSION['admin_id'],
         $_SESSION['admin_nome'] ?? 'Usuário',
         $mensagem,
         $assocId,
-        $assocNome
+        $assocNome,
+        $path,
+        $anexo['nome'] ?? null,
     ]);
-    $_SESSION['chat_times'][] = $agora;
-    $id = (int)$pdo->lastInsertId();
+    $id = (int)$stmt->fetchColumn();
 
-    // Arquivo anexado ao chat
-    if (!empty($_FILES['arquivo']['tmp_name']) && $_FILES['arquivo']['error'] === UPLOAD_ERR_OK) {
-        if (!$assocId) {
-            echo json_encode(['ok' => false, 'error' => 'assoc_obrigatorio_para_arquivo']);
-            exit;
-        }
-        $finfo   = new finfo(FILEINFO_MIME_TYPE);
-        $mime    = $finfo->file($_FILES['arquivo']['tmp_name']) ?: 'application/octet-stream';
-        $allowed = [
-            'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'application/vnd.ms-excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'text/plain',
-        ];
-        if (!in_array($mime, $allowed, true)) {
-            echo json_encode(['ok' => false, 'error' => 'tipo_invalido']);
-            exit;
-        }
-        $size = (int)$_FILES['arquivo']['size'];
-        if ($size <= 0 || $size > 15 * 1024 * 1024) {
-            echo json_encode(['ok' => false, 'error' => 'arquivo_grande']);
-            exit;
-        }
-        $bin      = file_get_contents($_FILES['arquivo']['tmp_name']);
-        $origName = basename($_FILES['arquivo']['name'] ?? 'arquivo');
-        if ($origName === '') { $origName = 'arquivo'; }
-        $path = store_file($bin, $origName, $mime, $assocId, (int)$_SESSION['admin_id']);
-        if ($path) {
-            $pdo->prepare("UPDATE chat_messages SET arquivo_path = ?, arquivo_nome = ? WHERE id = ?")
-                ->execute([$path, $origName, $id]);
-            $pdo->prepare("INSERT INTO arquivos_assoc (associado_id, admin_id, nome_original, nome_fantasia, mime, tamanho, caminho_arquivo) VALUES (?, ?, ?, ?, ?, ?, ?)")
-                ->execute([$assocId, (int)$_SESSION['admin_id'], $origName, $origName, $mime, $size, $path]);
-        }
+    if ($anexo) {
+        $pdo->prepare("INSERT INTO arquivos_assoc (associado_id, admin_id, nome_original, nome_fantasia, mime, tamanho, caminho_arquivo) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            ->execute([$assocId, (int)$_SESSION['admin_id'], $anexo['nome'], $anexo['nome'], $anexo['mime'], $anexo['size'], $path]);
     }
+    $pdo->commit();
 
     echo json_encode(['ok' => true, 'id' => $id]);
 } catch (Throwable $e) {
+    if ($pdo->inTransaction()) { $pdo->rollBack(); }
+    if (!empty($path)) { delete_file($path, (int)$assocId); }
+    error_log('chat_send: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'erro_interno']);
 }

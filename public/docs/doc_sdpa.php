@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/doc_base.php';
 registrarDocumentoNoHistorico('Requerimento SDPA', 'SDPA - ' . $assoc['nome'], 'sdpa');
 docHead('Requerimento SDPA – ' . $assoc['nome'], $autoprint);

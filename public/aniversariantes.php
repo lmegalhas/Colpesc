@@ -1,5 +1,10 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
+if (empty($_SESSION['admin_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
 include __DIR__ . '/../app/sidebar.php';
 
 $mes_atual = (int)date('m');
@@ -13,6 +18,7 @@ $meses = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho',
 $stmt = $pdo->prepare("
     SELECT * FROM associados
     WHERE data_nascimento IS NOT NULL AND data_nascimento != ''
+      AND data_nascimento ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
       AND EXTRACT(MONTH FROM TO_DATE(data_nascimento, 'YYYY-MM-DD')) = :mes
     ORDER BY EXTRACT(DAY FROM TO_DATE(data_nascimento, 'YYYY-MM-DD'))
 ");
@@ -23,6 +29,7 @@ $lista = $stmt->fetchAll();
 $hoje_stmt = $pdo->prepare("
     SELECT * FROM associados
     WHERE data_nascimento IS NOT NULL AND data_nascimento != ''
+      AND data_nascimento ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
       AND TO_CHAR(TO_DATE(data_nascimento, 'YYYY-MM-DD'), 'MM-DD') = :hoje
 ");
 $hoje_stmt->execute([':hoje' => date('m-d')]);

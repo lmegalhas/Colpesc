@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/doc_base.php';
 registrarDocumentoNoHistorico('Termo de Autorização Gov.br', 'Autorização - ' . $assoc['nome'], 'autorizacao');
 docHead('Termo de Autorização Gov.br – ' . $assoc['nome'], $autoprint);

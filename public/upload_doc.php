@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 if (empty($_SESSION['admin_id'])) {
@@ -16,7 +16,7 @@ require_csrf_token();
 $assoc_id   = isset($_POST['assoc_id']) && ctype_digit($_POST['assoc_id']) ? (int)$_POST['assoc_id'] : 0;
 $obs        = trim($_POST['obs'] ?? '');
 $customName = trim($_POST['new_name'] ?? '');
-$source     = $_POST['source'] ?? 'cadastro';
+$source     = (string)($_POST['source'] ?? 'cadastro');
 
 $redirect_base = "cadastro.php?id={$assoc_id}";
 if ($source === 'pasta') {
@@ -67,28 +67,24 @@ if (!in_array($mime, $allowed, true)) {
     exit;
 }
 
-$orig_name = $_FILES['doc']['name'] ?? 'documento';
-$orig_name = basename($orig_name);
-if ($orig_name === '') { $orig_name = 'documento'; }
-$orig_name = preg_replace('#[\r\n\\/:"*?<>|]+#', '_', $orig_name);
-if (strlen($orig_name) > 140) {
-    $orig_name = substr($orig_name, 0, 140);
+$orig_name = sanitizar_nome_arquivo((string)($_FILES['doc']['name'] ?? ''));
+
+$bin = file_get_contents($tmp);
+if ($bin === false) {
+    header("Location: {$redirect_base}&msg=doc_fail#docs");
+    exit;
 }
 
 // Nome de exibição (ponteiro no Postgres)
-$display_name = $customName !== '' ? basename($customName) : $orig_name;
-$display_name = preg_replace('#[\r\n\\/:"*?<>|]+#', '_', $display_name);
-if (strpos($display_name, '.') === false && strpos($orig_name, '.') !== false) {
-    $ext = pathinfo($orig_name, PATHINFO_EXTENSION);
-    if ($ext !== '') { $display_name .= '.' . $ext; }
+$display_name = sanitizar_nome_arquivo($customName, $orig_name);
+if (strpos($display_name, '.') === false) {
+    $display_name .= '.' . (UPLOAD_EXT_POR_MIME[$mime] ?? 'bin');
 }
-if ($display_name === '') { $display_name = $orig_name; }
-if (strlen($display_name) > 140) { $display_name = substr($display_name, 0, 140); }
 
 // Salva o arquivo no sistema de arquivos
 $caminho_arquivo = store_file($bin, $orig_name, $mime, $assoc_id, $_SESSION['admin_id'] ?? null);
 if (!$caminho_arquivo) {
-    header("Location: cadastro.php?id={$assoc_id}&msg=doc_fail#docs");
+    header("Location: {$redirect_base}&msg=doc_fail#docs");
     exit;
 }
 

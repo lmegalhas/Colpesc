@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 // Se já estiver logado, vai direto para index
@@ -9,34 +9,22 @@ if (!empty($_SESSION['admin_id'])) {
 
 $erro = '';
 
-// Limite simples contra força bruta
-function login_rate_limited(): bool {
-    $limite = 5; // tentativas
-    $janela = 300; // segundos
-    $now = time();
-    $_SESSION['login_attempts'] = array_filter($_SESSION['login_attempts'] ?? [], fn($t) => ($now - $t) < $janela);
-    return count($_SESSION['login_attempts']) >= $limite;
-}
-
-function registrar_tentativa_login(): void {
-    $_SESSION['login_attempts'][] = time();
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (login_rate_limited()) {
-        $erro = 'Muitas tentativas. Aguarde 5 minutos.';
-    } else {
-    $login = trim($_POST['login'] ?? '');
-    $senha = trim($_POST['senha'] ?? '');
+    $login = trim((string)($_POST['login'] ?? ''));
+    $senha = (string)($_POST['senha'] ?? '');
 
-    if ($login === '' || $senha === '') {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $erro = 'Sessão expirada. Recarregue a página e tente novamente.';
+    } elseif ($login === '' || trim($senha) === '') {
         $erro = 'Preencha todos os campos.';
+    } elseif (login_bloqueado_temporariamente($pdo, $login)) {
+        $erro = 'Muitas tentativas. Aguarde 5 minutos.';
     } else {
         $stmt = $pdo->prepare("SELECT * FROM admins WHERE login = ?");
         $stmt->execute([$login]);
         $admin = $stmt->fetch();
 
-        if ($admin && password_verify($senha, $admin['senha'])) {
+        if ($admin && senha_confere($senha, $admin['senha'])) {
             session_regenerate_id(true);
             if (!empty($admin['bloqueado'])) {
                 $erro = 'Acesso bloqueado pelo administrador.';
@@ -47,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['admin_nome'] = $admin['nome'];
             $_SESSION['is_super']   = !empty($admin['is_super']);
             $_SESSION['perm_nivel'] = $admin['permissao'] === 'read' ? 'read' : 'edit';
-            $_SESSION['login_attempts'] = [];
+            login_limpar_falhas($pdo, $login);
             // Registra sessão para auditoria e contagem de dispositivos
             track_admin_session($pdo);
             header('Location: index.php');
@@ -55,10 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } else {
             $erro = 'Login ou senha inválidos.';
-            registrar_tentativa_login();
+            login_registrar_falha($pdo, $login);
             usleep(300000); // 300ms de atraso para dificultar bruteforce
         }
-    }
     }
 }
 ?>
@@ -117,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form method="post">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(get_csrf_token()) ?>">
             <div class="form-group">
                 <label>Usuário</label>
                 <div class="input-wrap">

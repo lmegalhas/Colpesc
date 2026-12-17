@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../app/db.php';
 if (empty($_SESSION['admin_id'])) { header('Location: ../login.php'); exit; }
 $id = isset($_GET['id']) && ctype_digit($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -42,9 +42,9 @@ $email     = $assoc['email'] ?? '';
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" type="image/svg+xml" href="/prog_colonia/favicon.svg">
-<link rel="icon" type="image/png" href="/prog_colonia/favicon-96x96.png" sizes="96x96">
-<link rel="shortcut icon" href="/prog_colonia/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" href="../favicon-96x96.png" sizes="96x96">
+<link rel="shortcut icon" href="../favicon.ico">
 <title>Declaração de Residência — <?= htmlspecialchars($nome) ?></title>
 <style>
 /* Reset e configuração de página */

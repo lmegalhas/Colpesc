@@ -1,5 +1,9 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
+if (empty($_SESSION['admin_id'])) {
+    header('Location: login.php');
+    exit;
+}
 
 $admin_nome = $_SESSION['admin_nome'] ?? 'Usuário';
 $can_edit   = can_edit();
@@ -66,7 +70,7 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="favicon.ico">
     <title>Chat — Colônia Z-35</title>
     <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
@@ -276,7 +280,8 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
             fileIcon.className = 'fas fa-paperclip';
             filePill.appendChild(fileIcon);
             const fileLink = document.createElement('a');
-            fileLink.href = 'file.php?id=' + encodeURIComponent(data.arquivo_path);
+            fileLink.href = 'file.php?id=' + encodeURIComponent(data.arquivo_path)
+                + '&assoc=' + encodeURIComponent(data.associado_id);
             fileLink.target = '_blank';
             fileLink.textContent = ' ' + data.arquivo_nome;
             fileLink.style.cssText = 'color:inherit;text-decoration:underline';
@@ -310,14 +315,25 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
             actions.appendChild(doc);
 
             if (canEdit) {
-                const del = document.createElement('a');
+                const del = document.createElement('button');
+                del.type = 'button';
                 del.className = 'action-btn btn-delete';
-                del.href = 'index.php?del=' + data.associado_id;
                 del.title = 'Excluir';
-                del.addEventListener('click', (e) => {
-                    if (!confirm('Excluir o associado vinculado? Esta ação não pode ser desfeita.')) {
-                        e.preventDefault();
-                    }
+                del.addEventListener('click', () => {
+                    if (!confirm('Excluir o associado vinculado? Esta ação não pode ser desfeita.')) return;
+                    // A exclusão exige POST + CSRF (um link GET não exclui nada)
+                    const delForm = document.createElement('form');
+                    delForm.method = 'post';
+                    delForm.action = 'index.php';
+                    [['del', data.associado_id], ['csrf_token', csrfInput?.value || '']].forEach(([n, v]) => {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = n;
+                        input.value = v;
+                        delForm.append(input);
+                    });
+                    document.body.append(delForm);
+                    delForm.submit();
                 });
                 del.innerHTML = '<i class="fas fa-trash"></i>';
                 actions.appendChild(del);
@@ -396,7 +412,14 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
             .then(r => r.json())
             .then(res => {
                 if (!res.ok) {
-                    setStatus('Erro ao enviar', true);
+                    const erros = {
+                        rate_limit: 'Muitas mensagens seguidas. Aguarde alguns segundos.',
+                        tipo_invalido: 'Tipo de arquivo não permitido.',
+                        arquivo_grande: 'Arquivo acima de 15 MB.',
+                        readonly: 'Usuário somente leitura não pode anexar arquivos.',
+                        assoc_obrigatorio_para_arquivo: 'Selecione um associado para enviar arquivo.',
+                    };
+                    setStatus(erros[res.error] || 'Erro ao enviar', true);
                 } else {
                     setStatus('Enviado');
                     scrollToBottom(true);

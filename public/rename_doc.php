@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 if (empty($_SESSION['admin_id'])) {
@@ -9,6 +9,8 @@ if (is_readonly()) {
     header('Location: cadastro.php?id=' . urlencode($_POST['assoc_id'] ?? '') . '&msg=readonly');
     exit;
 }
+
+require_csrf_token();
 
 $assoc_id = isset($_POST['assoc_id']) && ctype_digit($_POST['assoc_id']) ? (int)$_POST['assoc_id'] : 0;
 $doc_id   = isset($_POST['doc_id'])   && ctype_digit($_POST['doc_id'])   ? (int)$_POST['doc_id']   : 0;
@@ -31,15 +33,10 @@ if (!$doc) {
     exit;
 }
 
-$base_name = basename($new_name);
-$base_name = preg_replace('/[\r\n\\\/:"\*\?\<\>\|]+/', '_', $base_name);
-if ($base_name === '') { $base_name = $doc['nome_fantasia'] ?: ($doc['nome_original'] ?: 'documento'); }
-if (strpos($base_name, '.') === false && strpos($doc['nome_original'], '.') !== false) {
+$base_name = sanitizar_nome_arquivo($new_name, $doc['nome_fantasia'] ?: ($doc['nome_original'] ?: 'documento'));
+if (strpos($base_name, '.') === false && strpos((string)$doc['nome_original'], '.') !== false) {
     $ext = pathinfo($doc['nome_original'], PATHINFO_EXTENSION);
     if ($ext !== '') { $base_name .= '.' . $ext; }
-}
-if (strlen($base_name) > 140) {
-    $base_name = substr($base_name, 0, 140);
 }
 
 // Atualiza nome fantasia; se a coluna não existir, cai para nome_original
