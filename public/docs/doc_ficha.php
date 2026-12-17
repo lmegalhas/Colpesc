@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/doc_base.php';
 registrarDocumentoNoHistorico('Ficha Cadastral', 'Ficha Cadastral - ' . $assoc['nome'], 'ficha');
 docHead('Ficha Cadastral – ' . $assoc['nome'], $autoprint);

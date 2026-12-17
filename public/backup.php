@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 // IMPORTANTE: Processar backup e download SEM output antes de incluir qualquer HTML
 require_once __DIR__ . '/../app/db.php';
 
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conteudo .= "-- BACKUP COLÔNIA Z-35 — " . date('d/m/Y H:i:s') . "\n";
             $conteudo .= "-- ============================================================\n\n";
 
-            $tabelas = ['admins', 'associados', 'documentos', 'arquivos_assoc'];
+            $tabelas = ['admins', 'associados', 'documentos', 'arquivos_assoc', 'chat_messages', 'blocked_ips'];
 
             // Descobre as colunas booleanas de cada tabela via information_schema
             $bool_cols_stmt = $pdo->prepare(
@@ -76,6 +76,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     $conteudo .= "INSERT INTO $tabela (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $vals) . ");\n";
                 }
+            }
+
+            foreach ($tabelas as $tabela) {
+                $conteudo .= "\nSELECT setval(pg_get_serial_sequence('$tabela', 'id'), "
+                    . "COALESCE((SELECT MAX(id) FROM $tabela), 0) + 1, false);\n";
             }
 
             $bytes_written = file_put_contents($arquivo, $conteudo, LOCK_EX);

@@ -1,6 +1,11 @@
-﻿<?php
+<?php
 
 require_once __DIR__ . '/../app/db.php';
+if (empty($_SESSION['admin_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
 $can_edit = can_edit();
 $csrf_token = get_csrf_token();
 $colonia_nome = 'COLÔNIA DE PESCADORES Z-35 DE BAGRE';
@@ -20,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['del']) && ctype_digit
         $pdo->prepare("DELETE FROM documentos WHERE associado_id = ?")->execute([$id_del]);
         $pdo->prepare("DELETE FROM associados WHERE id = ?")->execute([$id_del]);
         $pdo->commit();
+        delete_assoc_dir($id_del); // foto e documentos enviados
         header('Location: index.php?msg=excluido');
         exit;
     } catch (Exception $e) {
@@ -28,8 +34,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['del']) && ctype_digit
         exit;
     }
 }
-
-include __DIR__ . '/../app/sidebar.php';
 
 // ── Filtros e busca ───────────────────────────────────────────────────────────
 $busca  = trim($_GET['q']      ?? '');
@@ -43,9 +47,41 @@ $where  = [];
 $params = [];
 
 if ($busca !== '') {
-    $where[]  = "(unaccent(nome) ILIKE unaccent(?) OR cpf ILIKE ? OR matricula ILIKE ? OR telefone ILIKE ? OR unaccent(apelido) ILIKE unaccent(?))";
-    $like     = "%$busca%";
-    array_push($params, $like, $like, $like, $like, $like);
+    $busca = mb_substr(trim(preg_replace('/\s+/u', ' ', $busca) ?? ''), 0, 120);
+    $termos_busca = preg_split('/\s+/u', $busca, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+    foreach ($termos_busca as $termo) {
+        $like = '%' . $termo . '%';
+        $where[] = "(unaccent(lower(COALESCE(nome, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(apelido, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(matricula, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(cpf, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(rg, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(rgp, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(ctps, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(pis, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(nit, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(telefone, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(email, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(endereco, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(bairro, ''))) ILIKE unaccent(lower(?))
+                     OR unaccent(lower(COALESCE(profissao, ''))) ILIKE unaccent(lower(?)))";
+        array_push($params, $like, $like, $like, $like, $like, $like, $like, $like, $like, $like, $like, $like, $like, $like);
+
+        $somente_digitos = preg_replace('/\D+/u', '', $termo);
+        if (strlen((string)$somente_digitos) >= 3) {
+            $where[] = "(regexp_replace(COALESCE(cpf, ''), '[^0-9]', '', 'g') LIKE ?
+                         OR regexp_replace(COALESCE(rg, ''), '[^0-9]', '', 'g') LIKE ?
+                         OR regexp_replace(COALESCE(matricula, ''), '[^0-9]', '', 'g') LIKE ?
+                         OR regexp_replace(COALESCE(rgp, ''), '[^0-9]', '', 'g') LIKE ?
+                         OR regexp_replace(COALESCE(ctps, ''), '[^0-9]', '', 'g') LIKE ?
+                         OR regexp_replace(COALESCE(pis, ''), '[^0-9]', '', 'g') LIKE ?
+                         OR regexp_replace(COALESCE(nit, ''), '[^0-9]', '', 'g') LIKE ?
+                         OR regexp_replace(COALESCE(telefone, ''), '[^0-9]', '', 'g') LIKE ?)";
+            $digitos_like = '%' . $somente_digitos . '%';
+            array_push($params, $digitos_like, $digitos_like, $digitos_like, $digitos_like, $digitos_like, $digitos_like, $digitos_like, $digitos_like);
+        }
+    }
 }
 if ($status !== '') {
     $where[]  = "status_associado = ?";
@@ -53,6 +89,19 @@ if ($status !== '') {
 }
 
 $sql_where = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+if (isset($_GET['suggest'])) {
+    $stmtSuggestions = $pdo->prepare(
+        "SELECT id, nome, matricula, cpf, telefone, status_associado
+         FROM associados $sql_where
+         ORDER BY $ordem ASC
+         LIMIT 8"
+    );
+    $stmtSuggestions->execute($params);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($stmtSuggestions->fetchAll(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
 
 $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM associados $sql_where");
 $stmtCount->execute($params);
@@ -75,6 +124,7 @@ $stats = $pdo->query("
 ")->fetch();
 
 $qs = http_build_query(['q'=>$busca,'status'=>$status,'ordem'=>$ordem,'pp'=>$pp]);
+$filtros_ativos = ($status !== '' ? 1 : 0) + ($ordem !== 'nome' ? 1 : 0) + ($pp !== 10 ? 1 : 0);
 
 function render_results(array $stats, string $busca, string $status, string $ordem, int $pp, int $pagina, int $total_pags, int $offset, int $total, array $associados, string $qs, bool $can_edit, string $csrf_token): string {
     ob_start();
@@ -228,23 +278,12 @@ function render_results(array $stats, string $busca, string $status, string $ord
                                 <form method="post" class="form-excluir-assoc" style="display:inline">
                                     <input type="hidden" name="del" value="<?= $a['id'] ?>">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
-                                    <button type="button" class="action-btn btn-delete" title="Excluir" data-nome="<?= htmlspecialchars(addslashes($a['nome'])) ?>">
+                                    <button type="button" class="action-btn btn-delete" title="Excluir" data-nome="<?= htmlspecialchars($a['nome']) ?>">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
                             </div>
 
-                            <!-- Modal de confirmação de exclusão -->
-                            <div id="modal-excluir" class="modal-excluir-bg" style="display:none;position:fixed;z-index:9999;top:0;left:0;width:100vw;height:100vh;background:rgba(30,41,59,0.45);align-items:center;justify-content:center;">
-                                <div class="modal-excluir-box" style="background:#fff;padding:32px 24px 20px 24px;border-radius:10px;box-shadow:0 8px 32px #0002;max-width:95vw;width:350px;text-align:center;">
-                                    <div style="font-size:32px;color:#e11d48;margin-bottom:10px"><i class="fas fa-trash"></i></div>
-                                    <div id="modal-excluir-msg" style="font-size:17px;font-weight:600;margin-bottom:18px;">Tem certeza que deseja excluir este associado?</div>
-                                    <div style="display:flex;gap:12px;justify-content:center;">
-                                        <button id="modal-excluir-cancelar" type="button" class="btn btn-outline">Cancelar</button>
-                                        <button id="modal-excluir-confirmar" type="button" class="btn btn-danger">Sim, excluir</button>
-                                    </div>
-                                </div>
-                            </div>
                             <?php else: ?>
                                 <a href="cadastro.php?id=<?= $a['id'] ?>" class="action-btn btn-doc" title="Ver dados">
                                     <i class="fas fa-eye"></i>
@@ -294,12 +333,13 @@ if (isset($_GET['ajax'])) {
     echo render_results($stats, $busca, $status, $ordem, $pp, $pagina, $total_pags, $offset, $total, $associados, $qs, $can_edit, $csrf_token);
     exit;
 }
+include __DIR__ . '/../app/sidebar.php';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="favicon.ico">
     <title>Associados — Colônia Z-35</title>
     <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
@@ -328,6 +368,19 @@ if (isset($_GET['ajax'])) {
     </header>
 
     <div class="content">
+        <div class="page-header-row index-page-header">
+            <div>
+                <h1 class="page-title-h2">
+                    <i class="fas fa-users"></i>
+                    Associados
+                </h1>
+                <p class="page-subtitle-p">Consulte, cadastre e gerencie os membros da Colônia Z-35.</p>
+            </div>
+            <div class="index-header-count" aria-label="<?= (int)$total ?> associados encontrados">
+                <span><?= (int)$total ?></span>
+                associado(s)
+            </div>
+        </div>
 
         <?php if (isset($_GET['msg'])): ?>
         <?php
@@ -358,34 +411,65 @@ if (isset($_GET['ajax'])) {
                         <input type="text" name="q"
                                value="<?= htmlspecialchars($busca) ?>"
                                placeholder="Buscar por nome, CPF, matrícula ou telefone…"
-                               class="search-input">
+                               class="search-input"
+                               maxlength="120"
+                               autocomplete="off"
+                               aria-label="Pesquisar associado"
+                               aria-controls="search-suggestions"
+                               aria-expanded="false">
                         <?php if ($busca): ?>
                         <a href="index.php" class="search-clear" title="Limpar busca"><i class="fas fa-times"></i></a>
                         <?php endif; ?>
+                        <ul id="search-suggestions" class="search-suggestions" role="list" aria-label="Resultados da pesquisa" hidden></ul>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <i class="fas fa-search"></i> Buscar
-                    </button>
-
-                    <select name="status" class="filter-select">
-                        <option value="">Todos os status</option>
-                        <option value="ATIVO"   <?= $status==='ATIVO'  ?'selected':'' ?>>Ativo</option>
-                        <option value="INATIVO" <?= $status==='INATIVO'?'selected':'' ?>>Inativo</option>
-                    </select>
-
-                    <select name="ordem" class="filter-select">
-                        <option value="nome"      <?= $ordem==='nome'      ?'selected':'' ?>>Ordenar: Nome</option>
-                        <option value="matricula" <?= $ordem==='matricula' ?'selected':'' ?>>Ordenar: Matrícula</option>
-                        <option value="criado_em" <?= $ordem==='criado_em' ?'selected':'' ?>>Ordenar: Cadastro</option>
-                    </select>
-
-                    <select name="pp" class="filter-select">
-                        <option value="10"  <?= $pp===10 ?'selected':'' ?>>10 / pág.</option>
-                        <option value="25"  <?= $pp===25 ?'selected':'' ?>>25 / pág.</option>
-                        <option value="50"  <?= $pp===50 ?'selected':'' ?>>50 / pág.</option>
-                        <option value="100" <?= $pp===100?'selected':'' ?>>100 / pág.</option>
-                    </select>
+                    <div class="search-filter-wrap">
+                        <button type="button" class="btn btn-outline btn-sm" id="toggle-filters"
+                                aria-expanded="false" aria-controls="filter-popover">
+                            <i class="fas fa-sliders-h"></i>
+                            Filtros
+                            <?php if ($filtros_ativos): ?>
+                                <span class="filter-count"><?= $filtros_ativos ?></span>
+                            <?php endif; ?>
+                        </button>
+                        <div class="filter-popover" id="filter-popover" hidden>
+                            <div class="filter-popover-heading">
+                                <strong>Filtros da lista</strong>
+                                <button type="button" class="filter-close" id="close-filters" aria-label="Fechar filtros">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <label>
+                                <span>Status</span>
+                                <select name="status" class="filter-select">
+                                    <option value="">Todos os status</option>
+                                    <option value="ATIVO"   <?= $status==='ATIVO'  ?'selected':'' ?>>Ativo</option>
+                                    <option value="INATIVO" <?= $status==='INATIVO'?'selected':'' ?>>Inativo</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Ordenar por</span>
+                                <select name="ordem" class="filter-select">
+                                    <option value="nome"      <?= $ordem==='nome'      ?'selected':'' ?>>Nome</option>
+                                    <option value="matricula" <?= $ordem==='matricula' ?'selected':'' ?>>Matrícula</option>
+                                    <option value="criado_em" <?= $ordem==='criado_em' ?'selected':'' ?>>Data de cadastro</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Resultados por página</span>
+                                <select name="pp" class="filter-select">
+                                    <option value="10"  <?= $pp===10 ?'selected':'' ?>>10</option>
+                                    <option value="25"  <?= $pp===25 ?'selected':'' ?>>25</option>
+                                    <option value="50"  <?= $pp===50 ?'selected':'' ?>>50</option>
+                                    <option value="100" <?= $pp===100?'selected':'' ?>>100</option>
+                                </select>
+                            </label>
+                            <div class="filter-popover-actions">
+                                <button type="button" class="btn btn-outline btn-sm" id="clear-filters">Limpar</button>
+                                <button type="button" class="btn btn-primary btn-sm" id="apply-filters">Aplicar filtros</button>
+                            </div>
+                        </div>
+                    </div>
 
                     <input type="hidden" name="p" value="<?= $pagina ?>">
 
@@ -407,6 +491,20 @@ if (isset($_GET['ajax'])) {
             <?= render_results($stats, $busca, $status, $ordem, $pp, $pagina, $total_pags, $offset, $total, $associados, $qs, $can_edit, $csrf_token) ?>
         </div>
 
+        <?php if ($can_edit): ?>
+        <!-- Modal de confirmação de exclusão -->
+        <div id="modal-excluir" class="modal-excluir-bg" style="display:none;position:fixed;z-index:9999;top:0;left:0;width:100vw;height:100vh;background:rgba(30,41,59,0.45);align-items:center;justify-content:center;">
+            <div class="modal-excluir-box" style="background:#fff;padding:32px 24px 20px 24px;border-radius:10px;box-shadow:0 8px 32px #0002;max-width:95vw;width:350px;text-align:center;">
+                <div style="font-size:32px;color:#e11d48;margin-bottom:10px"><i class="fas fa-trash"></i></div>
+                <div id="modal-excluir-msg" style="font-size:17px;font-weight:600;margin-bottom:18px;">Tem certeza que deseja excluir este associado?</div>
+                <div style="display:flex;gap:12px;justify-content:center;">
+                    <button id="modal-excluir-cancelar" type="button" class="btn btn-outline">Cancelar</button>
+                    <button id="modal-excluir-confirmar" type="button" class="btn btn-danger">Sim, excluir</button>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
     </div>
 </div>
 
@@ -418,14 +516,19 @@ if (isset($_GET['ajax'])) {
     const msg = document.getElementById('modal-excluir-msg');
     const btnCancelar = document.getElementById('modal-excluir-cancelar');
     const btnConfirmar = document.getElementById('modal-excluir-confirmar');
-    document.querySelectorAll('.form-excluir-assoc .btn-delete').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            const nome = this.getAttribute('data-nome') || '';
-            msg.innerHTML = 'Tem certeza que deseja excluir <br><strong>' + nome + '</strong>?';
-            modal.style.display = 'flex';
-            formToSubmit = this.closest('form');
-        });
+    if (!modal) return; // usuário somente leitura: não há exclusão
+    // Delegação: continua funcionando quando a tabela é recarregada via AJAX
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.form-excluir-assoc .btn-delete');
+        if (!btn) return;
+        e.preventDefault();
+        const nome = btn.getAttribute('data-nome') || 'este associado';
+        msg.replaceChildren('Tem certeza que deseja excluir ', document.createElement('br'));
+        const strong = document.createElement('strong');
+        strong.textContent = nome;
+        msg.append(strong, '?');
+        modal.style.display = 'flex';
+        formToSubmit = btn.closest('form');
     });
     btnCancelar.addEventListener('click', function() {
         modal.style.display = 'none';
@@ -448,7 +551,14 @@ if (isset($_GET['ajax'])) {
     const form = document.getElementById('form-busca');
     const results = document.getElementById('results-root');
     const inputBusca = form.querySelector('input[name="q"]');
+    const suggestions = document.getElementById('search-suggestions');
+    const filterButton = document.getElementById('toggle-filters');
+    const filterPopover = document.getElementById('filter-popover');
+    const csrfToken = <?= json_encode($csrf_token) ?>;
+    const canEdit = <?= json_encode($can_edit) ?>;
     let typingTimer;
+    let activeRequest = null;
+    let activeSuggestionsRequest = null;
 
     const serialize = () => {
         const data = new FormData(form);
@@ -459,35 +569,212 @@ if (isset($_GET['ajax'])) {
         form.querySelector('[name="p"]').value = p;
     };
 
+    const hideSuggestions = () => {
+        if (activeSuggestionsRequest) activeSuggestionsRequest.abort();
+        activeSuggestionsRequest = null;
+        suggestions.hidden = true;
+        inputBusca.setAttribute('aria-expanded', 'false');
+        inputBusca.removeAttribute('aria-activedescendant');
+    };
+
+    const showSuggestions = () => {
+        suggestions.hidden = false;
+        inputBusca.setAttribute('aria-expanded', 'true');
+    };
+
+    const fetchSuggestions = () => {
+        const query = inputBusca.value.trim();
+        if (!query) {
+            if (activeSuggestionsRequest) activeSuggestionsRequest.abort();
+            hideSuggestions();
+            return Promise.resolve();
+        }
+
+        if (activeSuggestionsRequest) activeSuggestionsRequest.abort();
+        const controller = new AbortController();
+        activeSuggestionsRequest = controller;
+        const params = serialize();
+        params.set('suggest', '1');
+
+        return fetch('index.php?' + params.toString(), { signal: controller.signal })
+            .then(response => {
+                if (!response.ok) throw new Error('Falha ao carregar sugestões');
+                return response.json();
+            })
+            .then(items => {
+                if (activeSuggestionsRequest !== controller) return;
+                suggestions.replaceChildren();
+
+                if (!items.length) {
+                    const empty = document.createElement('li');
+                    empty.className = 'search-suggestion-empty';
+                    empty.textContent = 'Nenhum associado encontrado';
+                    suggestions.append(empty);
+                } else {
+                    items.forEach((item, index) => {
+                        const row = document.createElement('li');
+                        row.className = 'index-suggestion-row';
+                        const link = document.createElement('a');
+                        link.className = 'search-suggestion index-suggestion-main';
+                        link.href = 'gerar_doc.php?associado_id=' + encodeURIComponent(item.id);
+                        link.id = 'search-suggestion-' + index;
+
+                        const details = document.createElement('span');
+                        details.className = 'search-suggestion-details';
+                        const name = document.createElement('strong');
+                        name.textContent = item.nome || 'Associado sem nome';
+                        const meta = document.createElement('small');
+                        const identifiers = [];
+                        if (item.matricula) identifiers.push('Matrícula ' + item.matricula);
+                        if (item.cpf) identifiers.push('CPF ' + item.cpf);
+                        meta.textContent = identifiers.join(' · ') || 'Gerar documento';
+                        details.append(name, meta);
+
+                        const status = document.createElement('span');
+                        status.className = 'search-suggestion-status ' +
+                            (item.status_associado === 'ATIVO' ? 'is-active' : 'is-inactive');
+                        status.textContent = item.status_associado || 'ATIVO';
+                        link.append(details, status);
+
+                        const actions = document.createElement('div');
+                        actions.className = 'index-suggestion-actions';
+                        actions.setAttribute('aria-label', 'Ações do associado');
+                        const addActionLink = (url, icon, title, className = '') => {
+                            const action = document.createElement('a');
+                            action.href = url;
+                            action.className = 'action-btn ' + className;
+                            action.title = title;
+                            action.setAttribute('aria-label', title + ': ' + (item.nome || 'Associado'));
+                            const iconElement = document.createElement('i');
+                            iconElement.className = 'fas ' + icon;
+                            action.append(iconElement);
+                            actions.append(action);
+                        };
+
+                        if (canEdit) {
+                            addActionLink('cadastro.php?id=' + encodeURIComponent(item.id), 'fa-edit', 'Editar associado', 'btn-edit');
+                        } else {
+                            addActionLink('cadastro.php?id=' + encodeURIComponent(item.id), 'fa-eye', 'Ver dados', 'btn-doc');
+                        }
+                        addActionLink('pasta_associado.php?id=' + encodeURIComponent(item.id), 'fa-folder-open', 'Pasta do associado', 'btn-folder');
+
+                        if (canEdit) {
+                            addActionLink('gerar_doc.php?associado_id=' + encodeURIComponent(item.id), 'fa-file-alt', 'Gerar documentos', 'btn-doc');
+                            const deleteButton = document.createElement('button');
+                            deleteButton.type = 'button';
+                            deleteButton.className = 'action-btn btn-delete index-suggestion-delete';
+                            deleteButton.title = 'Excluir associado';
+                            deleteButton.setAttribute('aria-label', 'Excluir ' + (item.nome || 'associado'));
+                            deleteButton.dataset.associateId = item.id;
+                            deleteButton.dataset.associateName = item.nome || 'este associado';
+                            const deleteIcon = document.createElement('i');
+                            deleteIcon.className = 'fas fa-trash';
+                            deleteButton.append(deleteIcon);
+                            actions.append(deleteButton);
+                        }
+
+                        row.append(link, actions);
+                        suggestions.append(row);
+                    });
+                }
+
+                showSuggestions();
+            })
+            .catch(error => {
+                if (error.name === 'AbortError') return;
+                if (activeSuggestionsRequest === controller) {
+                    suggestions.replaceChildren();
+                    const failure = document.createElement('li');
+                    failure.className = 'search-suggestion-empty';
+                    failure.textContent = 'Não foi possível carregar as sugestões.';
+                    suggestions.append(failure);
+                    showSuggestions();
+                }
+            })
+            .finally(() => {
+                if (activeSuggestionsRequest === controller) activeSuggestionsRequest = null;
+            });
+    };
+
     const fetchResults = (params) => {
+        if (activeRequest) activeRequest.abort();
+        const controller = new AbortController();
+        activeRequest = controller;
         params.set('ajax', '1');
         const url = 'index.php?' + params.toString();
-        return fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
-            .then(r => r.text())
-            .then(html => { results.innerHTML = html; });
+        results.setAttribute('aria-busy', 'true');
+        const viewParams = new URLSearchParams(params);
+        viewParams.delete('ajax');
+        history.replaceState(null, '', 'index.php?' + viewParams.toString());
+
+        return fetch(url, {
+            headers: { 'X-Requested-With': 'fetch' },
+            signal: controller.signal
+        })
+            .then(r => {
+                if (!r.ok) throw new Error('Falha ao buscar associados');
+                return r.text();
+            })
+            .then(html => {
+                results.innerHTML = html;
+            })
+            .catch(error => {
+                if (error.name === 'AbortError') return;
+                throw error;
+            })
+            .finally(() => {
+                if (activeRequest === controller) {
+                    results.removeAttribute('aria-busy');
+                    activeRequest = null;
+                }
+            });
     };
 
     inputBusca.addEventListener('input', () => {
         clearTimeout(typingTimer);
         typingTimer = setTimeout(() => {
             setPage(1);
-            fetchResults(serialize());
+            fetchSuggestions();
+            fetchResults(serialize()).catch(() => form.submit());
         }, 350);
     });
 
-    form.addEventListener('change', (e) => {
-        if (['status','ordem','pp'].includes(e.target.name)) {
+    inputBusca.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            clearTimeout(typingTimer);
             setPage(1);
-            fetchResults(serialize());
+            fetchSuggestions();
+            fetchResults(serialize()).catch(() => form.submit());
         }
     });
 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
         setPage(1);
+        fetchSuggestions();
         fetchResults(serialize()).catch(() => {
             form.submit();
         });
+    });
+
+    suggestions.addEventListener('click', (event) => {
+        const button = event.target.closest('.index-suggestion-delete');
+        if (!button) return;
+        if (!window.confirm('Tem certeza que deseja excluir ' + button.dataset.associateName + '?')) return;
+
+        const deletionForm = document.createElement('form');
+        deletionForm.method = 'post';
+        deletionForm.action = 'index.php';
+        [['del', button.dataset.associateId], ['csrf_token', csrfToken]].forEach(([name, value]) => {
+            const field = document.createElement('input');
+            field.type = 'hidden';
+            field.name = name;
+            field.value = value;
+            deletionForm.append(field);
+        });
+        document.body.append(deletionForm);
+        deletionForm.submit();
     });
 
     results.addEventListener('click', (e) => {
@@ -499,9 +786,71 @@ if (isset($_GET['ajax'])) {
             setPage(p);
             const params = serialize();
             params.set('p', p);
-            fetchResults(params);
+            fetchResults(params).catch(() => form.submit());
         }
     });
+
+    const closeFilters = () => {
+        filterPopover.hidden = true;
+        filterButton.setAttribute('aria-expanded', 'false');
+    };
+
+    const updateFilterCount = () => {
+        const activeCount = (form.querySelector('[name="status"]').value ? 1 : 0) +
+            (form.querySelector('[name="ordem"]').value !== 'nome' ? 1 : 0) +
+            (form.querySelector('[name="pp"]').value !== '10' ? 1 : 0);
+        let badge = filterButton.querySelector('.filter-count');
+        if (activeCount && !badge) {
+            badge = document.createElement('span');
+            badge.className = 'filter-count';
+            filterButton.append(badge);
+        }
+        if (badge) {
+            badge.textContent = String(activeCount);
+            if (!activeCount) badge.remove();
+        }
+    };
+
+    filterButton.addEventListener('click', () => {
+        const opening = filterPopover.hidden;
+        filterPopover.hidden = !opening;
+        filterButton.setAttribute('aria-expanded', String(opening));
+    });
+
+    document.getElementById('close-filters').addEventListener('click', closeFilters);
+
+    document.getElementById('apply-filters').addEventListener('click', () => {
+        setPage(1);
+        closeFilters();
+        updateFilterCount();
+        fetchResults(serialize()).catch(() => form.submit());
+        fetchSuggestions();
+    });
+
+    document.getElementById('clear-filters').addEventListener('click', () => {
+        form.querySelector('[name="status"]').value = '';
+        form.querySelector('[name="ordem"]').value = 'nome';
+        form.querySelector('[name="pp"]').value = '10';
+        setPage(1);
+        closeFilters();
+        updateFilterCount();
+        fetchResults(serialize()).catch(() => form.submit());
+        fetchSuggestions();
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.search-input-wrap')) hideSuggestions();
+        if (!event.target.closest('.search-filter-wrap')) closeFilters();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            hideSuggestions();
+            closeFilters();
+        }
+    });
+
+    if (inputBusca.value.trim()) fetchSuggestions();
 })();
 </script>
 

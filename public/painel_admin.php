@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 // Bloqueia acesso se não for super admin autenticado via login dedicado
@@ -49,8 +49,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     } elseif ($acao === 'wipe_assoc') {
                         $pdo->beginTransaction();
                         // Trunca as duas tabelas juntas para respeitar FKs (documentos -> associados)
+                        $ids_assoc = $pdo->query("SELECT id FROM associados")->fetchAll(PDO::FETCH_COLUMN);
                         $pdo->exec("TRUNCATE TABLE documentos, associados RESTART IDENTITY CASCADE");
                         $pdo->commit();
+                        // Remove fotos e documentos enviados, que ficariam órfãos no disco
+                        foreach ($ids_assoc as $id_assoc) {
+                            delete_assoc_dir((int)$id_assoc);
+                        }
                         $msg_ok = 'Todos os associados e documentos foram excluídos.';
                     } elseif ($acao === 'drop_db') {
                         $confirm = trim($_POST['confirm_text'] ?? '');
@@ -60,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             // DERRUBA TODO O ESQUEMA public. Próximo acesso recria tabelas via db.php
                             $pdo->exec("DROP SCHEMA IF EXISTS public CASCADE;");
                             $pdo->exec("CREATE SCHEMA public;");
-                            $pdo->exec("GRANT ALL ON SCHEMA public TO {$db_user};");
+                            $pdo->exec('GRANT ALL ON SCHEMA public TO "' . str_replace('"', '""', $db_user) . '";');
                             $pdo->exec("GRANT ALL ON SCHEMA public TO public;");
                             session_destroy();
                             header('Location: login.php');
@@ -69,7 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 } catch (Exception $e) {
                     if ($pdo->inTransaction()) { $pdo->rollBack(); }
-                    $msg_err = 'Erro ao executar ação: ' . htmlspecialchars($e->getMessage());
+                    error_log('painel_admin ' . $acao . ': ' . $e->getMessage());
+                    $msg_err = 'Erro ao executar a ação. Detalhes registrados no log do servidor.';
                 }
             }
         }

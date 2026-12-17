@@ -12,8 +12,15 @@ CREATE TABLE IF NOT EXISTS admins (
     senha     TEXT NOT NULL,
     is_super  BOOLEAN DEFAULT FALSE,
     permissao TEXT DEFAULT 'edit',
+    bloqueado BOOLEAN DEFAULT FALSE,
     criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE admins
+    ADD COLUMN IF NOT EXISTS is_super BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS permissao TEXT DEFAULT 'edit',
+    ADD COLUMN IF NOT EXISTS bloqueado BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 
 CREATE TABLE IF NOT EXISTS associados (
     id                     SERIAL PRIMARY KEY,
@@ -64,7 +71,7 @@ CREATE TABLE IF NOT EXISTS associados (
     observacoes            TEXT,
     criado_em              TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-ALTER TABLE associados
+ALTER TABLE associados 
     ADD COLUMN IF NOT EXISTS nome_mae TEXT,
     ADD COLUMN IF NOT EXISTS nome_pai TEXT,
     ADD COLUMN IF NOT EXISTS orgao_emissor_rg TEXT,
@@ -91,6 +98,18 @@ CREATE TABLE IF NOT EXISTS documentos (
     FOREIGN KEY(associado_id) REFERENCES associados(id)
 );
 
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id             SERIAL PRIMARY KEY,
+    admin_id       INTEGER NOT NULL,
+    autor_nome     TEXT NOT NULL,
+    mensagem       TEXT NOT NULL,
+    associado_id   INTEGER,
+    associado_nome TEXT,
+    criado_em      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(admin_id) REFERENCES admins(id) ON DELETE CASCADE,
+    FOREIGN KEY(associado_id) REFERENCES associados(id) ON DELETE SET NULL
+);
+
 CREATE TABLE IF NOT EXISTS arquivos_assoc (
     id            SERIAL PRIMARY KEY,
     associado_id  INTEGER NOT NULL,
@@ -99,12 +118,16 @@ CREATE TABLE IF NOT EXISTS arquivos_assoc (
     nome_fantasia TEXT,
     mime          TEXT,
     tamanho       BIGINT,
-
+    caminho_arquivo TEXT,
     obs           TEXT,
     criado_em     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(associado_id) REFERENCES associados(id) ON DELETE CASCADE,
     FOREIGN KEY(admin_id)     REFERENCES admins(id) ON DELETE SET NULL
 );
+
+ALTER TABLE arquivos_assoc
+    ADD COLUMN IF NOT EXISTS caminho_arquivo TEXT,
+    ADD COLUMN IF NOT EXISTS obs TEXT;
 
 CREATE TABLE IF NOT EXISTS admin_sessions (
     id         SERIAL PRIMARY KEY,
@@ -118,9 +141,17 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
     FOREIGN KEY(admin_id) REFERENCES admins(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS blocked_ips (
+    id        SERIAL PRIMARY KEY,
+    ip        TEXT NOT NULL UNIQUE,
+    motivo    TEXT,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Corrige sequência de IDs caso tenha ficado dessincronizada
 SELECT setval(
     pg_get_serial_sequence('admins', 'id'),
     COALESCE((SELECT MAX(id) FROM admins), 0) + 1,
     false
 );
+

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 // sidebar.php — incluído em todas as páginas autenticadas
 // db.php já foi carregado antes (sessão iniciada)
 
@@ -65,16 +65,24 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.type = 'button';
         btn.innerHTML = '<i class="fas fa-bars"></i>';
         btn.setAttribute('aria-label', 'Abrir menu');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-controls', 'mobile-sidebar');
         btn.addEventListener('click', () => {
             const opened = body.classList.toggle('sidebar-open');
             btn.setAttribute('aria-pressed', opened ? 'true' : 'false');
+            btn.setAttribute('aria-expanded', opened ? 'true' : 'false');
+            btn.setAttribute('aria-label', opened ? 'Fechar menu' : 'Abrir menu');
         });
         topActions.insertBefore(btn, topActions.firstChild);
     }
 
     const overlay = document.createElement('div');
     overlay.className = 'mobile-overlay';
-    overlay.addEventListener('click', () => body.classList.remove('sidebar-open'));
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.addEventListener('click', () => {
+        body.classList.remove('sidebar-open');
+        document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+    });
     document.body.appendChild(overlay);
 
     // Fecha ao clicar em links da sidebar em telas pequenas
@@ -87,11 +95,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            body.classList.remove('sidebar-open');
+            document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+        }
+    });
+
     // Remove estado aberto ao voltar para desktop
     window.addEventListener('resize', () => {
         if (window.innerWidth > 900) {
             body.classList.remove('sidebar-open');
         }
+        document.querySelector('.menu-toggle')?.setAttribute(
+            'aria-expanded',
+            body.classList.contains('sidebar-open') ? 'true' : 'false'
+        );
     });
 
     // Preserva posição de scroll ao submeter formulários GET de busca
@@ -108,10 +127,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
-<aside class="sidebar">
+<aside class="sidebar" id="mobile-sidebar">
      
     <div class="sidebar-logo">
-        <div class="logo-icon"><img src="public\web-app-manifest-512x512.png" alt="Logo" style="width: 48px; height: 48px;"></div>
+        <div class="logo-icon"><img src="web-app-manifest-512x512.png" alt="Logo" style="width: 48px; height: 48px;"></div>
         <div class="logo-text">COLPESC <span>1.0</span></div>
     </div>
 

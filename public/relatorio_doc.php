@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 if (empty($_SESSION['admin_id'])) {
@@ -77,9 +77,9 @@ function printToolbar() { ?>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Relatorio <?= h($type) ?> — Colonia Z-35</title>
-<link rel="icon" type="image/svg+xml" href="/prog_colonia/favicon.svg">
-<link rel="icon" type="image/png" href="/prog_colonia/favicon-96x96.png" sizes="96x96">
-<link rel="shortcut icon" href="/prog_colonia/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96">
+<link rel="shortcut icon" href="favicon.ico">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'Times New Roman', Times, serif; background:#e5e7eb; padding:20px; }

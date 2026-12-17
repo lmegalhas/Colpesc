@@ -1,15 +1,21 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
+if (empty($_SESSION['admin_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
 include __DIR__ . '/../app/sidebar.php';
 $can_edit = can_edit();
 
 // Excluir
-if (isset($_GET['del']) && ctype_digit($_GET['del'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['del']) && ctype_digit((string)$_POST['del'])) {
+    require_csrf_token();
     if (!$can_edit) {
         header('Location: documentos.php?msg=readonly');
         exit;
     }
-    $pdo->prepare("DELETE FROM documentos WHERE id = ?")->execute([$_GET['del']]);
+    $pdo->prepare("DELETE FROM documentos WHERE id = ?")->execute([$_POST['del']]);
     header('Location: documentos.php?msg=excluido');
     exit;
 }
@@ -147,9 +153,13 @@ $total = count($docs);
                                 <i class="fas fa-eye"></i> Ver
                             </a>
                             <?php if ($can_edit): ?>
-                                <a href="documentos.php?del=<?= $d['id'] ?>" class="btn btn-danger btn-sm" title="Excluir" onclick="return confirm('Excluir este documento?')">
-                                    <i class="fas fa-trash"></i>
-                                </a>
+                                <form method="post" style="display:inline" onsubmit="return confirm('Excluir este documento?')">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(get_csrf_token()) ?>">
+                                    <input type="hidden" name="del" value="<?= (int)$d['id'] ?>">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Excluir">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
                             <?php else: ?>
                                 <span class="badge badge-gray">Somente leitura</span>
                             <?php endif; ?>

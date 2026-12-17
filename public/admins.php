@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 // ── [FIX 1] Guard de sessão — antes de qualquer output ───────────────────────

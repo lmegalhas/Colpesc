@@ -27,23 +27,27 @@ Aplicação PHP (PostgreSQL) para gestão de associados, emissão de documentos,
 🛠️ Requisitos
 - PHP 8.1+ com extensões: pdo_pgsql, gd (para reprocessar imagens), fileinfo.
 - PostgreSQL 14+.
-- Servidor web configurado (Apache/Nginx) apontando para a raiz do projeto.
+- Servidor web configurado apontando para `public/`. Para Apache/Fedora nesta instalação, instale `apache/colpesc1.conf` em `/etc/httpd/conf.d/colpesc1.conf`, valide com `sudo apachectl configtest` e recarregue o serviço. Em Nginx, configure também a negação de acesso HTTP direto a `/uploads/`; regras `.htaccess` não são aplicadas pelo Nginx.
 
 ⚙️ Configuração rápida
 1) Crie o banco PostgreSQL (nome padrão: colonia_z35). Ex.:
 	```sql
 	CREATE DATABASE colonia_z35 OWNER postgres;
 	```
-2) Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` no ambiente do PHP/servidor. Todas são obrigatórias; não armazene a senha no repositório.
-3) Primeira execução: o sistema cria tabelas automaticamente e gera admin inicial (login admin / senha aleatória) em admin_password.txt na raiz.
+2) Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` no ambiente do PHP/servidor. Todas são obrigatórias. Em desenvolvimento local, `app/db.php` também lê esses valores de `.env` (ignorado pelo Git) quando não estiverem no ambiente; não armazene senhas em arquivos versionados.
+3) Primeira execução: o sistema cria as tabelas automaticamente e gera o admin inicial (login admin / senha aleatória) em `storage/admin_password.txt` (permissão 0600). Apague o arquivo depois de trocar a senha.
+   O schema só é (re)aplicado quando `COLPESC_SCHEMA_VERSION` em `app/db.php` muda: ao alterar tabelas ou migrações, incremente essa constante.
 4) Acesse login.php no navegador, faça login e troque a senha em painel_admin.php.
 
 🔒 Segurança aplicada
 - CSRF token em formulários sensíveis (helpers em db.php).
-- Rate limit de login (5 tentativas/5 min) e atraso incremental.
+- Limite de login persistido no banco (`login_attempts`): 5 falhas por conta ou 20 por IP em 5 min, com atraso de 300 ms; login protegido por CSRF.
+- Cookie de sessão HttpOnly + SameSite=Lax (Secure em HTTPS) e `session.use_strict_mode`.
+- Permissões, bloqueio e exclusão de admins são relidos do banco a cada requisição (valem sem novo login).
 - Validação de sessões ativas, revogação e encerramento remoto; limpeza de sessões antigas.
 - Modo somente leitura para admins com permissão read.
-- Upload de foto reprocessado para PNG com validação de MIME e limite de 5 MB.
+- Upload de foto reprocessado para PNG com validação de MIME e limite de 5 MB; documentos gravados com nome aleatório e extensão derivada do MIME (nunca do nome enviado); arquivos servidos apenas pelo endpoint autenticado.
+- Excluir um associado remove também a pasta dele em `public/uploads/associados/{id}/`.
 - Bloqueio de IP configurável (blocked_ips) antes de carregar páginas.
 
 📝 Tabelas principais (criação automática)
@@ -63,7 +67,7 @@ Aplicação PHP (PostgreSQL) para gestão de associados, emissão de documentos,
 6) Executar backups periódicos via backup.php; baixar arquivos em backups/.
 
 📂 Estrutura de diretórios (essencial)
-- public/: todas as páginas web, CSS, ícones e uploads públicos.
+- public/: páginas web, CSS, ícones e armazenamento de uploads, bloqueado para acesso HTTP direto.
 - app/: bootstrap compartilhado (db.php), sidebar e templates de documentos.
 - storage/backups/: backups SQL gerados manualmente (cópias em storage/backups/copias/).
 - public/uploads/fotos/: fotos reprocessadas dos associados.
@@ -78,7 +82,7 @@ Aplicação PHP (PostgreSQL) para gestão de associados, emissão de documentos,
 💡 Dicas de operação
 - Sempre que mudar as credenciais de banco, reinicie o serviço web/PHP-FPM para recarregar.
 - Para revogar sessões antigas, use painel_admin.php (encerra por logout_at) ou limpe admin_sessions.
-- Em produção, proteja admin_password.txt e backups/ com ACLs/HTAccess e mantenha fora da raiz pública quando possível.
+- `storage/` (backups e senha inicial) fica fora de `public/` e é negado no `.htaccess`; não versione esse conteúdo nem `public/uploads/associados/` (dados pessoais).
 
 📜 Licença
 - Não especificada no repositório. Defina uma licença antes de distribuir.

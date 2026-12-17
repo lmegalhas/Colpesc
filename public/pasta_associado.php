@@ -1,5 +1,10 @@
 <?php
 require_once __DIR__ . '/../app/db.php';
+if (empty($_SESSION['admin_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
 include __DIR__ . '/../app/sidebar.php';
 
 $can_edit = can_edit();

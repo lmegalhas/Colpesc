@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../app/db.php';
 
 // Verificação de login sem imprimir o sidebar
@@ -73,9 +73,9 @@ function docHead(string $titulo, bool $autoprint = false): void { ?>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/prog_colonia/favicon.svg">
-<link rel="icon" type="image/png" href="/prog_colonia/favicon-96x96.png" sizes="96x96">
-<link rel="shortcut icon" href="/prog_colonia/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" href="../favicon-96x96.png" sizes="96x96">
+<link rel="shortcut icon" href="../favicon.ico">
 <title><?= htmlspecialchars($titulo) ?> — Colônia Z-35</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

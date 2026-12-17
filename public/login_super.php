@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 // Se já estiver logado como super admin, vai direto para o painel
@@ -9,34 +9,22 @@ if (!empty($_SESSION['super_admin_id'])) {
 
 $erro = '';
 
-// Limite simples contra força bruta (super admin)
-function super_rate_limited(): bool {
-    $limite = 5;
-    $janela = 300; // segundos
-    $now = time();
-    $_SESSION['super_login_attempts'] = array_filter($_SESSION['super_login_attempts'] ?? [], fn($t) => ($now - $t) < $janela);
-    return count($_SESSION['super_login_attempts']) >= $limite;
-}
-
-function registrar_super_tentativa(): void {
-    $_SESSION['super_login_attempts'][] = time();
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (super_rate_limited()) {
-        $erro = 'Muitas tentativas. Aguarde 5 minutos.';
-    } else {
-    $login = trim($_POST['login'] ?? '');
-    $senha = trim($_POST['senha'] ?? '');
+    $login = trim((string)($_POST['login'] ?? ''));
+    $senha = (string)($_POST['senha'] ?? '');
 
-    if ($login === '' || $senha === '') {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $erro = 'Sessão expirada. Recarregue a página e tente novamente.';
+    } elseif ($login === '' || trim($senha) === '') {
         $erro = 'Preencha todos os campos.';
+    } elseif (login_bloqueado_temporariamente($pdo, $login)) {
+        $erro = 'Muitas tentativas. Aguarde 5 minutos.';
     } else {
         $stmt = $pdo->prepare("SELECT * FROM admins WHERE login = ? AND is_super = TRUE");
         $stmt->execute([$login]);
         $admin = $stmt->fetch();
 
-        if ($admin && password_verify($senha, $admin['senha'])) {
+        if ($admin && senha_confere($senha, $admin['senha'])) {
             session_regenerate_id(true);
             if (!empty($admin['bloqueado'])) {
                 $erro = 'Acesso bloqueado pelo super administrador.';
@@ -48,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['admin_nome']     = $admin['nome'];
                 $_SESSION['is_super']       = true;
                 $_SESSION['perm_nivel']     = $admin['permissao'] === 'read' ? 'read' : 'edit';
-                $_SESSION['super_login_attempts'] = [];
+                login_limpar_falhas($pdo, $login);
                 // Registra sessão crítica do super admin
                 track_admin_session($pdo);
                 header('Location: painel_admin.php');
@@ -56,10 +44,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } else {
             $erro = 'Acesso restrito: credenciais de super administrador inválidas.';
-            registrar_super_tentativa();
+            login_registrar_falha($pdo, $login);
             usleep(300000);
         }
-    }
     }
 }
 ?>
@@ -118,6 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form method="post" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(get_csrf_token()) ?>">
             <div class="form-group">
                 <label>Usuário (super admin)</label>
                 <div class="input-wrap">

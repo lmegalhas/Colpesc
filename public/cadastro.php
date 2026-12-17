@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/db.php';
 
 // Verificação de autenticação antes de qualquer output
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Validação de token CSRF no formulário principal
-    if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== get_csrf_token()) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         header('Location: index.php?msg=csrf');
         exit;
     }
@@ -79,6 +79,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dados = [];
         foreach ($todos_campos as $c) {
             $dados[$c] = trim($_POST[$c] ?? '');
+        }
+        if ($dados['data_nascimento'] !== '') {
+            $nascimento = DateTime::createFromFormat('!Y-m-d', $dados['data_nascimento']);
+            if (!$nascimento || $nascimento->format('Y-m-d') !== $dados['data_nascimento']) {
+                $erros[] = 'Data de nascimento inválida.';
+            }
         }
         if ($nome_mae !== '' && $nome_pai !== '') {
             $dados['filiacao'] = $nome_mae . ' / ' . $nome_pai;
@@ -101,6 +107,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($dados['situacao_rgp']     === '') $dados['situacao_rgp']     = 'Ativo';
         if ($dados['status_associado'] === '') $dados['status_associado'] = 'ATIVO';
 
+    }
+
+    // Só grava se CPF, data de nascimento e demais validações passaram
+    if (empty($erros)) {
         $foto_gd = null;
         if (!empty($_FILES['foto']['name']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK) {
             $tmp        = $_FILES['foto']['tmp_name'];

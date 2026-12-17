@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/doc_base.php';
 registrarDocumentoNoHistorico('Carteira de Identificação', 'Carteira - ' . $assoc['nome'], 'carteira');
 docHead('Carteira de Identificação – ' . $assoc['nome'], $autoprint);
