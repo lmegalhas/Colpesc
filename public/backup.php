@@ -395,6 +395,8 @@ function formatBytes($bytes) {
         }
         @media(max-width: 700px) { .backup-grid { grid-template-columns: 1fr; } }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 

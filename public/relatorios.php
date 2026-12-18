@@ -95,6 +95,8 @@ if (empty($erros)) {
             .report-table th { background:#f3f4f6 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
         }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 

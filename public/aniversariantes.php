@@ -64,6 +64,8 @@ $hoje = $hoje_stmt->fetchAll();
         .today-banner h3 { font-size:16px; font-weight:700; margin-bottom:2px; }
         .today-banner p  { font-size:13px; opacity:.9; }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 <div class="main">

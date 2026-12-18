@@ -70,6 +70,8 @@ $total = count($docs);
             .doc-sm { font-size:11pt;max-height:none; }
         }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 

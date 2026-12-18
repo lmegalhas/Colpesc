@@ -113,6 +113,8 @@ $fmt_size = function(int $b): string {
             .file-meta { width:100%; }
         }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 <div class="main">

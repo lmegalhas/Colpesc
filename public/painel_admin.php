@@ -224,6 +224,8 @@ include __DIR__ . '/../app/sidebar.php';
         .btn-danger { background:#b91c1c; color:#fff; border:1px solid #991b1b; }
         .btn-danger:hover { background:#991b1b; }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 

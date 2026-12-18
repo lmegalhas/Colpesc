@@ -176,6 +176,8 @@ include __DIR__ . '/../app/sidebar.php';
         .senha-hint { font-size: 11.5px; color: #6b7280; margin-top: 3px; font-style: italic; }
         @media(max-width: 800px) { .admins-layout { grid-template-columns: 1fr; } }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 

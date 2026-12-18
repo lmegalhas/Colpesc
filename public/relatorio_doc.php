@@ -100,6 +100,8 @@ p.meta { text-align:center; font-size:10pt; margin-bottom:6pt; }
 .subtitle { font-size:11pt; font-weight:bold; margin-bottom:6pt; }
 @media print { body { background:#fff; padding:0; } .doc-toolbar { display:none !important; } .doc-page { box-shadow:none; } }
 </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 <div class="doc-wrapper">

@@ -144,6 +144,8 @@ include __DIR__ . '/../app/sidebar.php';
             display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
         }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 

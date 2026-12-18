@@ -232,6 +232,8 @@ include __DIR__ . '/../app/sidebar.php';
         .field-hint { font-size:10.5px; color:#9ca3af; margin-top:3px; font-style:italic; }
         .sec-divider { grid-column: span 12; border-top: 1px solid #e5e7eb; margin: 4px 0 8px; }
     </style>
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0b3d24">
 </head>
 <body>
 <div class="main">
