@@ -11,6 +11,13 @@ if (empty($_SESSION['admin_id'])) {
 
 require_csrf_token();
 
+// Contas somente leitura podem acompanhar o chat, mas não enviar mensagens
+if (!can_edit()) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'readonly']);
+    exit;
+}
+
 $janela = 10;
 $limite = 20;
 $agora = time();
@@ -69,9 +76,7 @@ if ($temArquivo) {
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'text/plain',
     ];
-    if (!can_edit()) {
-        $erroAnexo = 'readonly';
-    } elseif (!$assocId) {
+    if (!$assocId) {
         $erroAnexo = 'assoc_obrigatorio_para_arquivo';
     } elseif (!in_array($mime, $permitidos, true)) {
         $erroAnexo = 'tipo_invalido';

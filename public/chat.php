@@ -221,13 +221,13 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
                 </div>
                 <input type="hidden" name="associado_id" id="chat-assoc-id" value="<?= $assoc_id_sel ?: '' ?>">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
-                <textarea name="mensagem" id="chat-input" rows="2" placeholder="Escreva uma mensagem…"></textarea>
+                <textarea name="mensagem" id="chat-input" rows="2" <?= $can_edit ? 'placeholder="Escreva uma mensagem…"' : 'placeholder="Sua conta é somente leitura: você pode acompanhar o chat, mas não enviar mensagens." disabled' ?>></textarea>
                 <label class="btn btn-outline" id="chat-file-label" title="Anexar arquivo (requer associado selecionado)" style="cursor:pointer;display:inline-flex;align-items:center;padding:8px 10px">
                     <i class="fas fa-paperclip"></i>
-                    <input type="file" name="arquivo" id="chat-file-input" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt" style="display:none">
+                    <input type="file" name="arquivo" id="chat-file-input" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt" style="display:none" <?= $can_edit ? '' : 'disabled' ?>>
                 </label>
                 <span id="chat-file-name" style="font-size:11px;color:#6b7280;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle"></span>
-                <button type="submit" class="btn btn-success"><i class="fas fa-paper-plane"></i> Enviar</button>
+                <button type="submit" class="btn btn-success" <?= $can_edit ? '' : 'disabled title="Conta somente leitura"' ?>><i class="fas fa-paper-plane"></i> Enviar</button>
             </form>
         </div>
     </div>
@@ -398,6 +398,10 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
+        if (!canEdit) {
+            setStatus('Sua conta é somente leitura: não é possível enviar mensagens.', true);
+            return;
+        }
         const text = input.value.trim();
         const assoc = (assocHidden?.value || '').trim();
         const hasFile = fileInput?.files?.length > 0;
@@ -421,7 +425,7 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
                         rate_limit: 'Muitas mensagens seguidas. Aguarde alguns segundos.',
                         tipo_invalido: 'Tipo de arquivo não permitido.',
                         arquivo_grande: 'Arquivo acima de 15 MB.',
-                        readonly: 'Usuário somente leitura não pode anexar arquivos.',
+                        readonly: 'Sua conta é somente leitura: não é possível enviar mensagens.',
                         assoc_obrigatorio_para_arquivo: 'Selecione um associado para enviar arquivo.',
                     };
                     setStatus(erros[res.error] || 'Erro ao enviar', true);
