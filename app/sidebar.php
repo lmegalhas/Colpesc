@@ -127,11 +127,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+<script src="js/glass.js?v=<?= @filemtime(__DIR__ . '/../public/js/glass.js') ?>" defer></script>
+<script src="js/search.js?v=<?= @filemtime(__DIR__ . '/../public/js/search.js') ?>" defer></script>
 <aside class="sidebar" id="mobile-sidebar">
      
     <div class="sidebar-logo">
         <div class="logo-icon"><img src="web-app-manifest-512x512.png" alt="Logo" style="width: 48px; height: 48px;"></div>
-        <div class="logo-text">COLPESC <span>1.0</span></div>
+        <div class="logo-text">COLPESC <span>2.0</span></div>
     </div>
 
     <nav class="sidebar-nav">

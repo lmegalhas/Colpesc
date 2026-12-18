@@ -129,9 +129,12 @@ $last_id = $hist ? (int)end($hist)['id'] : 0;
                         <span class="chat-hint">Filtre e selecione para vincular às mensagens enviadas.</span>
                     </div>
                     <div class="chat-attach-controls">
-                        <div class="chat-attach-search">
-                            <i class="fas fa-search"></i>
-                            <input type="text" name="q_assoc" value="<?= htmlspecialchars($busca_assoc) ?>" placeholder="Buscar por nome, matrícula ou CPF">
+                        <div class="search-input-wrap chat-attach-search" data-search-submit>
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" name="q_assoc" value="<?= htmlspecialchars($busca_assoc) ?>"
+                                   class="search-input" maxlength="120" autocomplete="off"
+                                   aria-label="Pesquisar associado para anexar"
+                                   placeholder="Pesquisar por nome, matrícula ou CPF…">
                         </div>
                         <select name="status_assoc" aria-label="Status">
                             <option value="">Todos os status</option>

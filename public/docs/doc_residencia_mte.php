@@ -1,42 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/db.php';
-if (empty($_SESSION['admin_id'])) { header('Location: ../login.php'); exit; }
-$id = isset($_GET['id']) && ctype_digit($_GET['id']) ? (int)$_GET['id'] : 0;
-if (!$id) { header('Location: ../gerar_doc.php'); exit; }
-$st = $pdo->prepare("SELECT * FROM associados WHERE id = ?");
-$st->execute([$id]);
-$assoc = $st->fetch();
-if (!$assoc) { header('Location: ../gerar_doc.php'); exit; }
-
-// Parâmetro para abrir impressão automática
-$autoprint = isset($_GET['print']) && $_GET['print'] === '1';
-
-// Registrar no histórico
-try {
-    $pdo->prepare("INSERT INTO documentos (associado_id, tipo, titulo, conteudo) VALUES (?, ?, ?, ?)")
-        ->execute([$id, 'Declaração de Residência (MTE)', 'Residência MTE - ' . $assoc['nome'], 'residencia_mte|Gerado em: ' . date('Y-m-d H:i:s')]);
-} catch (Exception $e) { /* ignora erro */ }
-
-// Data por extenso
-$meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
-          'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-$dia   = intval(date('d'));
-$mes   = $meses[intval(date('m')) - 1];
-$ano   = date('Y');
-
-// Dados do associado
-$nome      = strtoupper($assoc['nome']);
-$profissao = strtoupper($assoc['profissao'] ?: 'PESCADOR(A)');
-$cpf       = $assoc['cpf'] ?? '';
-$rg        = $assoc['rg']  ?? '';
-$endereco  = strtoupper($assoc['endereco'] ?? '');
-$numero    = $assoc['numero'] ?: 'S/N';
-$bairro    = strtoupper($assoc['bairro'] ?? '');
-$cidade    = $assoc['cidade'] ?? 'Bagre';
-$uf        = $assoc['estado'] ?? 'PA';
-$cep       = $assoc['cep'] ?? '';
-$telefone  = $assoc['telefone'] ?? '';
-$email     = $assoc['email'] ?? '';
+require_once __DIR__ . '/doc_base.php';
+registrarDocumentoNoHistorico('Declaração de Residência (MTE)', 'Residência MTE - ' . $assoc['nome'], 'residencia_mte');
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">

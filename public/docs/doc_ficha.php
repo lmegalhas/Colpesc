@@ -268,7 +268,7 @@ if (!empty($assoc['foto'])) {
     </colgroup>
     <tr>
         <td class="lbl">Nome:</td>
-        <td class="val" colspan="7"><?= htmlspecialchars(strtoupper($assoc['nome'])) ?></td>
+        <td class="val" colspan="7"><?= htmlspecialchars(up($assoc['nome'])) ?></td>
         <td class="lbl">Mat.:</td>
         <td class="val"><?= htmlspecialchars($mat) ?></td>
     </tr>
@@ -300,7 +300,7 @@ if (!empty($assoc['foto'])) {
         <td class="lbl">CTPS:</td>
         <td class="val"><?= htmlspecialchars($assoc['ctps'] ?? '') ?></td>
         <td class="lbl">S&eacute;rie:</td>
-        <td class="val"><?= htmlspecialchars(strtoupper($assoc['serie_ctps'] ?? '')) ?></td>
+        <td class="val"><?= htmlspecialchars(up($assoc['serie_ctps'] ?? '')) ?></td>
     </tr>
     <tr>
         <td class="lbl">T. de Eleitor:</td>

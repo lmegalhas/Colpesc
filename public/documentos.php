@@ -112,16 +112,15 @@ $total = count($docs);
         <?php endif; ?>
 
         <div class="search-bar-card">
-            <form method="get" style="display:flex;gap:10px;align-items:center">
-                <div class="search-input-wrap" style="flex:1">
-                    <i class="fas fa-search"></i>
-                    <input type="text" name="q" value="<?= htmlspecialchars($busca) ?>"
-                           class="search-input" placeholder="Buscar por associado, tipo ou título…">
-                    <?php if ($busca): ?>
-                    <a href="documentos.php" class="search-clear"><i class="fas fa-times"></i></a>
-                    <?php endif; ?>
+            <form method="get" class="search-form">
+                <div class="search-input-wrap" data-search-submit>
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" name="q" value="<?= htmlspecialchars($busca) ?>"
+                           class="search-input" maxlength="120" autocomplete="off"
+                           aria-label="Pesquisar documentos"
+                           placeholder="Pesquisar por associado, tipo ou título…">
                 </div>
-                <button type="submit" class="btn btn-outline">Buscar</button>
+                <button type="submit" class="btn btn-outline"><i class="fas fa-search"></i> Pesquisar</button>
             </form>
         </div>
 

@@ -407,19 +407,16 @@ include __DIR__ . '/../app/sidebar.php';
             <form method="get" id="form-busca">
                 <div class="search-row">
                     <div class="search-input-wrap">
-                        <i class="fas fa-search"></i>
-                        <input type="text" name="q"
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <input type="search" name="q"
                                value="<?= htmlspecialchars($busca) ?>"
-                               placeholder="Buscar por nome, CPF, matrícula ou telefone…"
+                               placeholder="Pesquisar por nome, CPF, matrícula ou telefone…"
                                class="search-input"
                                maxlength="120"
                                autocomplete="off"
                                aria-label="Pesquisar associado"
                                aria-controls="search-suggestions"
                                aria-expanded="false">
-                        <?php if ($busca): ?>
-                        <a href="index.php" class="search-clear" title="Limpar busca"><i class="fas fa-times"></i></a>
-                        <?php endif; ?>
                         <ul id="search-suggestions" class="search-suggestions" role="list" aria-label="Resultados da pesquisa" hidden></ul>
                     </div>
 

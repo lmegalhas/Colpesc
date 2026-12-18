@@ -15,10 +15,10 @@ CARTEIRA DE TRABALHO DIGITAL, MEU INSS, E-SOCIAL, ECAC E PESQBRASIL,
 MEDIANTE UTILIZAÇÃO DA CONTA GOV.BR.</h2>
 
 <p class="doc-p indent">
-    Eu, <strong><?= htmlspecialchars(strtoupper($assoc['nome'])) ?></strong>
+    Eu, <strong><?= htmlspecialchars(up($assoc['nome'])) ?></strong>
     inscrito(a) no CPF: <strong><?= htmlspecialchars($assoc['cpf'] ?? '') ?></strong>,
     RG nº <strong><?= htmlspecialchars($assoc['rg'] ?? '') ?></strong>,
-    residente e domiciliado(a) à <strong><?= htmlspecialchars(strtoupper(($assoc['endereco'] ?? '') . ' ' . ($assoc['numero'] ? 'Nº '.$assoc['numero'] : 'S/N'))) ?></strong>
+    residente e domiciliado(a) à <strong><?= htmlspecialchars(up(($assoc['endereco'] ?? '') . ' ' . ($assoc['numero'] ? 'Nº '.$assoc['numero'] : 'S/N'))) ?></strong>
     no Município de <?= htmlspecialchars($assoc['cidade'] ?? 'Bagre') ?>
     CEP: <strong><?= htmlspecialchars($assoc['cep'] ?? '') ?></strong>,
     <strong>AUTORIZO</strong>, por meio deste(a)

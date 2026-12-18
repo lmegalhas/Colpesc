@@ -11,11 +11,11 @@ docHead('Solicitação de Desligamento – ' . $assoc['nome'], $autoprint);
 <hr class="doc-divider">
 
 <p class="doc-p indent" style="margin-top:20pt">
-    Eu, <strong><?= htmlspecialchars(strtoupper($assoc['nome'])) ?></strong>,
+    Eu, <strong><?= htmlspecialchars(up($assoc['nome'])) ?></strong>,
     inscrito no CPF/MF sob o nº <strong><?= htmlspecialchars($assoc['cpf'] ?? '') ?></strong>,
-    residente e domiciliado <strong><?= htmlspecialchars(strtoupper($assoc['endereco'] ?? '')) ?></strong>
+    residente e domiciliado <strong><?= htmlspecialchars(up($assoc['endereco'] ?? '')) ?></strong>
     nº <strong><?= htmlspecialchars($assoc['numero'] ?: 'S/N') ?></strong>
-    <?php if ($assoc['bairro']): ?>Bairro <strong><?= htmlspecialchars(strtoupper($assoc['bairro'])) ?></strong>, <?php endif; ?>
+    <?php if ($assoc['bairro']): ?>Bairro <strong><?= htmlspecialchars(up($assoc['bairro'])) ?></strong>, <?php endif; ?>
     venho através deste, solicitar o meu desligamento junto ao
     <strong><?= htmlspecialchars(COL_NOME) ?></strong>,
     CNPJ nº <strong><?= htmlspecialchars(COL_CNPJ) ?></strong>

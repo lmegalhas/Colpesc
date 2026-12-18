@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="left-panel">
     <div class="brand">
         <div class="brand-logo"><img src="web-app-manifest-512x512.png" alt="Z-35" class="brand-logo-img"></div>
-        <div class="brand-name">PESCA <span>1.0</span></div>
+        <div class="brand-name">PESCA <span>2.0</span></div>
             <button type="button" class="theme-toggle-fab" onclick="toggleLoginTheme()" aria-pressed="false" title="Modo escuro" aria-label="Modo escuro">
     <i class="fas fa-moon"></i>
 </button>

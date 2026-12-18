@@ -1,35 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/db.php';
-
-if (empty($_SESSION['admin_id'])) { header('Location: ../login.php'); exit; }
-$id = isset($_GET['id']) && ctype_digit($_GET['id']) ? (int)$_GET['id'] : 0;
-if (!$id) { header('Location: ../gerar_doc.php'); exit; }
-$st = $pdo->prepare("SELECT * FROM associados WHERE id = ?");
-$st->execute([$id]);
-$assoc = $st->fetch();
-if (!$assoc) { header('Location: ../gerar_doc.php'); exit; }
-
-$autoprint = isset($_GET['print']) && $_GET['print'] === '1';
-
-try {
-    $pdo->prepare("INSERT INTO documentos (associado_id, tipo, titulo, conteudo) VALUES (?, ?, ?, ?)")
-        ->execute([$id, 'Termo de Representação', 'Termo de Representação - ' . $assoc['nome'], 'termo_inss2|Gerado em: ' . date('Y-m-d H:i:s')]);
-} catch (Exception $e) { /* ignora erro */ }
-
-$meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-$dia   = intval(date('d'));
-$mes   = $meses[intval(date('m')) - 1];
-$ano   = date('Y');
-
-$nome      = strtoupper($assoc['nome']);
-$cpf       = $assoc['cpf'] ?? '';
-$rg        = $assoc['rg'] ?? '';
-$endereco  = strtoupper($assoc['endereco'] ?? '');
-$numero    = $assoc['numero'] ?: 'S/N';
-$bairro    = strtoupper($assoc['bairro'] ?? '');
-$cidade    = $assoc['cidade'] ?? 'Bagre';
-$uf        = $assoc['estado'] ?? 'PA';
-$cep       = $assoc['cep'] ?? '';
+require_once __DIR__ . '/doc_base.php';
+registrarDocumentoNoHistorico('Termo de Representação', 'Termo de Representação - ' . $assoc['nome'], 'termo_inss2');
 
 $itens = [
     ['label' => 'Aposentadoria por idade rural',               'checked' => false],
@@ -198,7 +169,7 @@ body {
     <div class="h1">TERMO DE REPRESENTAÇÃO E AUTORIZAÇÃO DE ACESSO A</div>
     <div class="h1" style="margin-top:-6pt;">INFORMAÇÕES PREVIDENCIÁRIAS</div>
 
-    <p class="body-p">Eu, <?= htmlspecialchars($nome) ?>, inscrito(a) no CPF nº <?= htmlspecialchars($cpf) ?>, RG nº <?= htmlspecialchars($rg) ?>, residente e domiciliado(a) em <?= htmlspecialchars($endereco) ?>, nº <?= htmlspecialchars($numero) ?>, Bairro <?= htmlspecialchars($bairro) ?>, Município de <?= htmlspecialchars($cidade) ?>, CEP <?= htmlspecialchars($cep) ?>, representado(a) pela <b>COLÔNIA DE PESCADORES Z-35 DE BAGRE</b>, CNPJ nº <b>02.992.490/0001-85</b>, CONFIRMO poderes específicos para me representar perante o INSS na solicitação do serviço ou benefício abaixo indicado e AUTORIZO a referida Entidade, na pessoa de seus agentes autorizados, a ter acesso apenas às informações pessoais necessárias a subsidiar o requerimento eletrônico do serviço ou benefício abaixo elencado:</p>
+    <p class="body-p">Eu, <?= htmlspecialchars($nome) ?>, inscrito(a) no CPF nº <?= htmlspecialchars($cpf) ?>, RG nº <?= htmlspecialchars($rg) ?>, residente e domiciliado(a) em <?= htmlspecialchars($endereco) ?>, nº <?= htmlspecialchars($numero) ?>, Bairro <?= htmlspecialchars($bairro) ?>, Município de <?= htmlspecialchars($cidade) ?>, CEP <?= htmlspecialchars($cep) ?>, representado(a) pela <b><?= htmlspecialchars(COL_NOME) ?></b>, CNPJ nº <b><?= htmlspecialchars(COL_CNPJ) ?></b>, CONFIRMO poderes específicos para me representar perante o INSS na solicitação do serviço ou benefício abaixo indicado e AUTORIZO a referida Entidade, na pessoa de seus agentes autorizados, a ter acesso apenas às informações pessoais necessárias a subsidiar o requerimento eletrônico do serviço ou benefício abaixo elencado:</p>
 
     <div class="list">
         <?php $romanos = ['I','II','III','IV','V','VI','VII','VIII','IX']; ?>
@@ -221,7 +192,7 @@ body {
         </div>
         <div class="sign-area">
             <div class="sign-line"></div>
-            <p class="sign-label">COLÔNIA DE PESCADORES Z-35 DE BAGRE<br>Representante autorizado</p>
+            <p class="sign-label"><?= htmlspecialchars(COL_NOME) ?><br>Representante autorizado</p>
         </div>
     </div>
 

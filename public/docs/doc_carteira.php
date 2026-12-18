@@ -68,8 +68,8 @@ $c_bg_foto   = '#f0f4f8';
     <img src="../web-app-manifest-512x512.png" alt="Logo Colônia"
          style="height:<?= $logo_size ?>;width:<?= $logo_size ?>;object-fit:contain; invert(1);flex-shrink:0">
     <div>
-      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:<?= $title_size ?>;color:#fff;letter-spacing:0.3pt;line-height:1.2;">COLÔNIA DE PESCADORES Z-35 DE BAGRE</div>
-      <div style="font-size:<?= $subtitle_size ?>;color:rgba(255,255,255,0.75);letter-spacing:0.2pt">CNPJ: 02.992.490/0001-85</div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:<?= $title_size ?>;color:#fff;letter-spacing:0.3pt;line-height:1.2;"><?= htmlspecialchars(COL_NOME) ?></div>
+      <div style="font-size:<?= $subtitle_size ?>;color:rgba(255,255,255,0.75);letter-spacing:0.2pt">CNPJ: <?= htmlspecialchars(COL_CNPJ) ?></div>
     </div>
     <div style="margin-left:auto;font-size:<?= $valid_size ?>;color:<?= $c_light ?>;font-weight:600;text-align:right;white-space:nowrap;">VÁLIDO EM TODO<br>TERRITÓRIO NACIONAL</div>
   </div>
@@ -93,11 +93,11 @@ $c_bg_foto   = '#f0f4f8';
     <!-- DADOS -->
     <div style="flex:1;color:<?= $c_text ?>">
       <div style="font-family:'Barlow Condensed',sans-serif;font-size:<?= $name_size ?>;font-weight:700;color:<?= $c_primary ?>;line-height:1.1;margin-bottom:2pt;letter-spacing:0.2pt;">
-        <?= htmlspecialchars(strtoupper($assoc['nome'])) ?>
+        <?= htmlspecialchars(up($assoc['nome'])) ?>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:<?= $grid_gap ?>;font-size:<?= $data_size ?>;line-height:<?= $line_height ?>;">
-        <div><span style="font-size:<?= $label_size ?>;color:<?= $c_label ?>;font-weight:600;display:block;line-height:1">FILIAÇÃO</span><?= htmlspecialchars(strtoupper($assoc['filiacao'] ?? '')) ?></div>
+        <div><span style="font-size:<?= $label_size ?>;color:<?= $c_label ?>;font-weight:600;display:block;line-height:1">FILIAÇÃO</span><?= htmlspecialchars(up($assoc['filiacao'] ?? '')) ?></div>
         <div><span style="font-size:<?= $label_size ?>;color:<?= $c_label ?>;font-weight:600;display:block;line-height:1">NASC.</span><?= $assoc['data_nascimento'] ? date('d/m/Y', strtotime($assoc['data_nascimento'])) : '–' ?></div>
         <div><span style="font-size:<?= $label_size ?>;color:<?= $c_label ?>;font-weight:600;display:block;line-height:1">CPF</span><?= htmlspecialchars($assoc['cpf'] ?? '') ?></div>
         <div><span style="font-size:<?= $label_size ?>;color:<?= $c_label ?>;font-weight:600;display:block;line-height:1">RG</span><?= htmlspecialchars($assoc['rg'] ?? '') ?></div>

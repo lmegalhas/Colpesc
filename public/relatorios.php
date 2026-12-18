@@ -292,12 +292,20 @@ if (empty($erros)) {
         <form method="get" class="card no-print" style="padding:16px; display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap">
             <input type="hidden" name="data_ini" value="<?= htmlspecialchars($data_ini) ?>">
             <div style="flex:1; min-width:220px">
-                <label>Filtrar por bairro</label>
-                <input type="text" name="bairro" class="form-input" value="<?= htmlspecialchars($bairro_filtro) ?>" placeholder="Ex.: Centro, Bairro A">
+                <label for="f-bairro">Filtrar por bairro</label>
+                <div class="search-input-wrap" data-search-submit>
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="f-bairro" name="bairro" class="search-input" maxlength="120" autocomplete="off"
+                           value="<?= htmlspecialchars($bairro_filtro) ?>" placeholder="Pesquisar bairro… (ex.: Centro)">
+                </div>
             </div>
             <div style="flex:1; min-width:220px">
-                <label>Filtrar por logradouro</label>
-                <input type="text" name="logradouro" class="form-input" value="<?= htmlspecialchars($logradouro_filtro) ?>" placeholder="Rua, Travessa, Vicinal">
+                <label for="f-logradouro">Filtrar por logradouro</label>
+                <div class="search-input-wrap" data-search-submit>
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="f-logradouro" name="logradouro" class="search-input" maxlength="120" autocomplete="off"
+                           value="<?= htmlspecialchars($logradouro_filtro) ?>" placeholder="Pesquisar rua, travessa, vicinal…">
+                </div>
             </div>
             <div style="display:flex; gap:8px;">
                 <button class="btn btn-success" type="submit"><i class="fas fa-search"></i> Aplicar</button>

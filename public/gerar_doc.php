@@ -95,7 +95,6 @@ include __DIR__ . '/../app/sidebar.php';
         .assoc-picker label { font-weight: 600; font-size: 13px; color: #374151; white-space: nowrap; }
         .assoc-picker { position: relative; z-index: 60; }
         .assoc-picker .search-input-wrap { flex: 1; width: 100%; min-width: 260px; max-width: 480px; }
-        .assoc-picker .search-input { min-height: 42px; }
         .assoc-picker .search-suggestions { top: calc(100% + 8px); }
         @media (max-width: 640px) {
             .assoc-picker { padding: 16px; }
@@ -180,20 +179,16 @@ include __DIR__ . '/../app/sidebar.php';
             <label for="assoc-search"><i class="fas fa-user" style="color:#f59e0b;margin-right:6px"></i> Associado:</label>
 
             <div class="search-input-wrap">
-                <i class="fas fa-search"></i>
-                <input type="text" name="q" id="assoc-search"
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input type="search" name="q" id="assoc-search"
                        value="<?= htmlspecialchars($busca_assoc) ?>"
-                       placeholder="Buscar por nome, matrícula ou CPF"
+                       placeholder="Pesquisar por nome, matrícula ou CPF…"
                        class="search-input"
                        maxlength="120"
                        autocomplete="off"
                        aria-label="Pesquisar associado para gerar documento"
                        aria-controls="assoc-suggestions"
                        aria-expanded="<?= $busca_assoc !== '' ? 'true' : 'false' ?>">
-                <?php if ($busca_assoc !== ''): ?>
-                <a href="<?= $assoc ? 'gerar_doc.php?associado_id=' . (int)$assoc['id'] : 'gerar_doc.php' ?>"
-                   class="search-clear" title="Limpar busca"><i class="fas fa-times"></i></a>
-                <?php endif; ?>
                 <ul id="assoc-suggestions" class="search-suggestions" role="list"
                     aria-label="Associados encontrados" <?= $busca_assoc === '' ? 'hidden' : '' ?>>
                     <?php if ($busca_assoc !== '' && !$lista_assoc): ?>

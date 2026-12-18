@@ -14,16 +14,16 @@ PESCADOR-ARTESANAL — SEGURO-DEFESO (2025/2026)</h2>
 
 <h3 class="doc-h3" style="margin-top:14pt">OUTORGANTE:</h3>
 <p class="doc-p" style="padding-left:20pt">
-    <strong><?= htmlspecialchars(strtoupper($assoc['nome'])) ?></strong>,
-    brasileiro(a), estado civil: <strong><?= htmlspecialchars(strtoupper($assoc['estado_civil'] ?? '')) ?></strong>,
+    <strong><?= htmlspecialchars(up($assoc['nome'])) ?></strong>,
+    brasileiro(a), estado civil: <strong><?= htmlspecialchars(up($assoc['estado_civil'] ?? '')) ?></strong>,
     pescador(a) artesanal, portador(a) do RG nº <strong><?= htmlspecialchars($assoc['rg'] ?? '') ?></strong>,
     devidamente inscrito(a) no CPF nº <strong><?= htmlspecialchars($assoc['cpf'] ?? '') ?></strong>,
     residente e domiciliado(a)
-    <strong><?= htmlspecialchars(strtoupper($assoc['endereco'] ?? '')) ?></strong>,
+    <strong><?= htmlspecialchars(up($assoc['endereco'] ?? '')) ?></strong>,
     nº <strong><?= htmlspecialchars($assoc['numero'] ?: 'S/N') ?></strong>,
-    <?php if ($assoc['bairro']): ?>bairro: <strong><?= htmlspecialchars(strtoupper($assoc['bairro'])) ?></strong>, <?php endif; ?>
+    <?php if ($assoc['bairro']): ?>bairro: <strong><?= htmlspecialchars(up($assoc['bairro'])) ?></strong>, <?php endif; ?>
     CEP nº <strong><?= htmlspecialchars($assoc['cep'] ?? '') ?></strong>,
-    município: <strong><?= htmlspecialchars(strtoupper($assoc['cidade'] ?? 'BAGRE')) ?></strong>.
+    município: <strong><?= htmlspecialchars(up($assoc['cidade'] ?? 'BAGRE')) ?></strong>.
 </p>
 
 <h3 class="doc-h3" style="margin-top:14pt">OUTORGADO:</h3>
@@ -35,7 +35,7 @@ PESCADOR-ARTESANAL — SEGURO-DEFESO (2025/2026)</h2>
     com endereço profissional em: <strong><?= htmlspecialchars(COL_END) ?></strong>,
     bairro: <strong><?= htmlspecialchars(COL_BAIRRO) ?></strong>,
     CEP nº <strong><?= htmlspecialchars(COL_CEP) ?></strong>,
-    município: <strong><?= htmlspecialchars(strtoupper(COL_CIDADE)) ?></strong>.
+    município: <strong><?= htmlspecialchars(up(COL_CIDADE)) ?></strong>.
 </p>
 
 <h3 class="doc-h3" style="margin-top:14pt">PODERES:</h3>

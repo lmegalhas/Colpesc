@@ -1,45 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/db.php';
-
-if (empty($_SESSION['admin_id'])) {
-    header('Location: ../login.php');
-    exit;
-}
-$id = isset($_GET['id']) && ctype_digit($_GET['id']) ? (int) $_GET['id'] : 0;
-if (!$id) {
-    header('Location: ../gerar_doc.php');
-    exit;
-}
-$st = $pdo->prepare("SELECT * FROM associados WHERE id = ?");
-$st->execute([$id]);
-$assoc = $st->fetch();
-if (!$assoc) {
-    header('Location: ../gerar_doc.php');
-    exit;
-}
-
-$autoprint = isset($_GET['print']) && $_GET['print'] === '1';
-
-try {
-    $pdo->prepare("INSERT INTO documentos (associado_id, tipo, titulo, conteudo) VALUES (?, ?, ?, ?)")
-        ->execute([$id, 'Termo INSS Anexo VII', 'Termo INSS Anexo VII - ' . $assoc['nome'], 'termo_inss1|Gerado em: ' . date('Y-m-d H:i:s')]);
-} catch (Exception $e) { /* ignora erro */
-}
-
-$meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-$dia = intval(date('d'));
-$mes = $meses[intval(date('m')) - 1];
-$ano = date('Y');
-
-$nome = strtoupper($assoc['nome']);
-$cpf = $assoc['cpf'] ?? '';
-$rg = $assoc['rg'] ?? '';
-$endereco = strtoupper($assoc['endereco'] ?? '');
-$numero = $assoc['numero'] ?: 'S/N';
-$bairro = strtoupper($assoc['bairro'] ?? '');
-$cidade = $assoc['cidade'] ?? 'Bagre';
-$uf = $assoc['estado'] ?? 'PA';
-$cep = $assoc['cep'] ?? '';
+require_once __DIR__ . '/doc_base.php';
+registrarDocumentoNoHistorico('Termo INSS Anexo VII', 'Termo INSS Anexo VII - ' . $assoc['nome'], 'termo_inss1');
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -333,8 +294,8 @@ $cep = $assoc['cep'] ?? '';
             <b><?= htmlspecialchars($cpf) ?></b>, RG nº <b><?= htmlspecialchars($rg) ?></b>, residente e domiciliado(a)
             em <b><?= htmlspecialchars($endereco) ?></b>, nº <b><?= htmlspecialchars($numero) ?></b>, Bairro
             <b><?= htmlspecialchars($bairro) ?></b>, Município de <b><?= htmlspecialchars($cidade) ?></b>, CEP
-            <b><?= htmlspecialchars($cep) ?></b>, representado(a) pela <b>COLÔNIA DE PESCADORES Z-35 DE BAGRE</b>, CNPJ
-            nº <b>02.992.490/0001-85</b>, AUTORIZO a referida Entidade, na pessoa de seus agentes autorizados, a ter
+            <b><?= htmlspecialchars($cep) ?></b>, representado(a) pela <b><?= htmlspecialchars(COL_NOME) ?></b>, CNPJ
+            nº <b><?= htmlspecialchars(COL_CNPJ) ?></b>, AUTORIZO a referida Entidade, na pessoa de seus agentes autorizados, a ter
             acesso às informações previdenciárias necessárias e CONFIRO PODERES ESPECIAIS para me representar perante o
             INSS visando prestar informações, requerer serviços, acompanhar requerimentos, cumprir exigências, ter
             vistas e tomar ciência de decisões sobre processos de requerimento de benefícios operacionalizados pelo
@@ -388,7 +349,7 @@ $cep = $assoc['cep'] ?? '';
             <div class="signatures" style="margin-top:20pt;">
                 <div>
                     <div class="sign-line"></div>
-                    <div class="sign-label">Assinatura do(a) Procurador(a)<br>ANTONIO EUCLIZANOR ALVES PANTOJA</div>
+                    <div class="sign-label">Assinatura do(a) Procurador(a)<br><?= htmlspecialchars(COL_PRESIDENTE) ?></div>
                 </div>
             </div>
         </div>

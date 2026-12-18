@@ -1,69 +1,12 @@
 <?php
-// CORREÇÃO 1: garantir sessão iniciada antes de qualquer uso de $_SESSION
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/doc_base.php';
+registrarDocumentoNoHistorico('Declaração de Filiação', 'Filiação - ' . $assoc['nome'], 'filiacao');
 
-require_once __DIR__ . '/../../app/db.php';
-
-if (empty($_SESSION['admin_id'])) {
-    header('Location: ../login.php');
-    exit;
-}
-
-$id = isset($_GET['id']) && ctype_digit($_GET['id']) ? (int) $_GET['id'] : 0;
-if (!$id) {
-    header('Location: ../gerar_doc.php');
-    exit;
-}
-
-$st = $pdo->prepare("SELECT * FROM associados WHERE id = ?");
-$st->execute([$id]);
-$assoc = $st->fetch();
-if (!$assoc) {
-    header('Location: ../gerar_doc.php');
-    exit;
-}
-
-$autoprint = isset($_GET['print']) && $_GET['print'] === '1';
-
-try {
-    $pdo->prepare("INSERT INTO documentos (associado_id, tipo, titulo, conteudo) VALUES (?, ?, ?, ?)")
-        ->execute([$id, 'Declaração de Filiação', 'Filiação - ' . $assoc['nome'], 'filiacao|Gerado em: ' . date('Y-m-d H:i:s')]);
-} catch (Exception $e) { /* ignora erro */ }
-
-$meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-$dia = intval(date('d'));
-$mes = $meses[intval(date('m')) - 1];
-$ano = date('Y');
-
-// CORREÇÃO 2: usar mb_strtoupper para suporte correto a UTF-8 com acentos (ç, ã, etc.)
-$nome         = mb_strtoupper($assoc['nome'], 'UTF-8');
-$cpf          = $assoc['cpf'] ?? '';
-$rg           = $assoc['rg'] ?? '';
-$endereco     = mb_strtoupper($assoc['endereco'] ?? '', 'UTF-8');
-$numero       = $assoc['numero'] ?: 'S/N';
-$bairro       = mb_strtoupper($assoc['bairro'] ?? '', 'UTF-8');
-$cidade       = $assoc['cidade'] ?? 'Bagre';
-$uf           = $assoc['estado'] ?? 'PA';
-$cep          = $assoc['cep'] ?? '';
-
-// CORREÇÃO 3: preparar cidade formatada antecipadamente, sem lógica embutida no template
 $cidade_formatada = mb_convert_case($cidade, MB_CASE_TITLE, 'UTF-8');
 
 $data_filiacao = $assoc['data_matricula_colonia']
     ? date('d/m/Y', strtotime($assoc['data_matricula_colonia']))
     : '____/____/________';
-
-// CORREÇÃO 4: proteger defines com defined() para evitar erro em inclusões múltiplas
-if (!defined('COL_NOME'))       define('COL_NOME',       'COLÔNIA DE PESCADORES Z-35 DE BAGRE');
-if (!defined('COL_CNPJ'))       define('COL_CNPJ',       '02.992.490/0001-85');
-if (!defined('COL_END'))        define('COL_END',        'AVENIDA FERNANDO GUILHON S/N');
-if (!defined('COL_CIDADE'))     define('COL_CIDADE',     'Bagre');
-if (!defined('COL_UF'))         define('COL_UF',         'PA');
-if (!defined('COL_CEP'))        define('COL_CEP',        '68475-000');
-if (!defined('COL_PRESIDENTE')) define('COL_PRESIDENTE', 'ANTONIO EUCLIZANOR ALVES PANTOJA');
-if (!defined('COL_CPF_PRES'))   define('COL_CPF_PRES',   '371.019.512-87');
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">

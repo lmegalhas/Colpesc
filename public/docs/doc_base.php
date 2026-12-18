@@ -23,19 +23,15 @@ if (!$assoc) { header('Location: ../gerar_doc.php'); exit; }
 // Parâmetro para abrir impressão automática
 $autoprint = isset($_GET['print']) && $_GET['print'] === '1';
 
-// Helpers globais
-$meses_pt = ['janeiro','fevereiro','março','abril','maio','junho',
-             'julho','agosto','setembro','outubro','novembro','dezembro'];
-$data_ext   = intval(date('d')) . ' de ' . $meses_pt[intval(date('m'))-1] . ' de ' . date('Y');
-$cidade_uf  = ($assoc['cidade'] ?: 'Bagre') . ' – ' . ($assoc['estado'] ?: 'PA');
-$end_num    = trim(($assoc['endereco'] ?? '') . ' ' . ($assoc['numero'] ? 'Nº '.$assoc['numero'] : 'S/N'));
-$end_bairro = $assoc['bairro'] ? ', Bairro ' . $assoc['bairro'] : '';
-$end_completo = strtoupper($end_num . $end_bairro);
+// Maiúsculas com acento (strtoupper do PHP só trata ASCII: "joão" virava "JOãO")
+function up(?string $v): string {
+    return mb_strtoupper((string)$v, 'UTF-8');
+}
 
-// Constantes da Colônia
+// Dados da Colônia — fonte única para todos os documentos
 define('COL_NOME',      'COLÔNIA DE PESCADORES Z-35 DE BAGRE');
 define('COL_CNPJ',      '02.992.490/0001-85');
-define('COL_END',       'RUA CENTRO');
+define('COL_END',       'AVENIDA FERNANDO GUILHON S/N');
 define('COL_CIDADE',    'Bagre');
 define('COL_UF',        'PA');
 define('COL_CEP',       '68475-000');
@@ -43,25 +39,53 @@ define('COL_BAIRRO',    'CENTRO');
 define('COL_PRESIDENTE','ANTONIO EUCLIZANOR ALVES PANTOJA');
 define('COL_CPF_PRES',  '371.019.512-87');
 
-// Função para registrar documento no histórico
-function registrarDocumentoNoHistorico($tipo, $titulo, $slug = '') {
+// Datas
+$meses_pt = ['janeiro','fevereiro','março','abril','maio','junho',
+             'julho','agosto','setembro','outubro','novembro','dezembro'];
+$dia      = (int)date('d');
+$mes      = ucfirst($meses_pt[(int)date('m') - 1]);
+$ano      = date('Y');
+$data_ext = $dia . ' de ' . $meses_pt[(int)date('m') - 1] . ' de ' . $ano;
+
+// Campos do associado já normalizados
+$nome      = up($assoc['nome']);
+$profissao = up($assoc['profissao'] ?: 'PESCADOR(A)');
+$cpf       = $assoc['cpf'] ?? '';
+$rg        = $assoc['rg']  ?? '';
+$endereco  = up($assoc['endereco'] ?? '');
+$numero    = $assoc['numero'] ?: 'S/N';
+$bairro    = up($assoc['bairro'] ?? '');
+$cidade    = $assoc['cidade'] ?: 'Bagre';
+$uf        = $assoc['estado'] ?: 'PA';
+$cep       = $assoc['cep'] ?? '';
+$telefone  = $assoc['telefone'] ?? '';
+$email     = $assoc['email'] ?? '';
+
+$cidade_uf    = $cidade . ' – ' . $uf;
+$end_num      = trim(($assoc['endereco'] ?? '') . ' ' . ($assoc['numero'] ? 'Nº ' . $assoc['numero'] : 'S/N'));
+$end_bairro   = $assoc['bairro'] ? ', Bairro ' . $assoc['bairro'] : '';
+$end_completo = up($end_num . $end_bairro);
+
+// Registra o documento no histórico. Reabrir o mesmo documento do mesmo
+// associado em menos de 10 minutos (ex.: visualizar e depois imprimir)
+// não cria uma entrada duplicada.
+function registrarDocumentoNoHistorico(string $tipo, string $titulo, string $slug = ''): void {
     global $pdo, $id;
-    
     try {
-        $stmt = $pdo->prepare("
-            INSERT INTO documentos (associado_id, tipo, titulo, conteudo)
-            VALUES (?, ?, ?, ?)
+        $dup = $pdo->prepare("
+            SELECT 1 FROM documentos
+            WHERE associado_id = ? AND tipo = ?
+              AND criado_em > NOW() - INTERVAL '10 minutes'
+            LIMIT 1
         ");
-        // Armazena slug como prefixo do conteúdo para permitir regenerar o documento
+        $dup->execute([$id, $tipo]);
+        if ($dup->fetchColumn()) return;
+
         $conteudo = ($slug ? $slug . '|' : '') . 'Gerado em: ' . date('Y-m-d H:i:s');
-        $stmt->execute([
-            $id,
-            $tipo,
-            $titulo,
-            $conteudo
-        ]);
+        $pdo->prepare("INSERT INTO documentos (associado_id, tipo, titulo, conteudo) VALUES (?, ?, ?, ?)")
+            ->execute([$id, $tipo, $titulo, $conteudo]);
     } catch (PDOException $e) {
-        // Erro silencioso para não interromper a exibição
+        // Não interrompe a exibição do documento
         error_log('Erro ao registrar documento: ' . $e->getMessage());
     }
 }

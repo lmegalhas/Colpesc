@@ -16,7 +16,7 @@ docHead('Requerimento SDPA – ' . $assoc['nome'], $autoprint);
 <table class="field-table" style="margin-top:8pt">
     <tr>
         <td class="fl">Nome do Requerente:</td>
-        <td class="fv" colspan="3"><strong><?= htmlspecialchars(strtoupper($assoc['nome'])) ?></strong></td>
+        <td class="fv" colspan="3"><strong><?= htmlspecialchars(up($assoc['nome'])) ?></strong></td>
     </tr>
     <tr>
         <td class="fl">Data de Nascimento:</td>
@@ -26,7 +26,7 @@ docHead('Requerimento SDPA – ' . $assoc['nome'], $autoprint);
     </tr>
     <tr>
         <td class="fl">Nome da mãe:</td>
-        <td class="fv" colspan="3"><?= htmlspecialchars(strtoupper($assoc['filiacao'] ?? '')) ?></td>
+        <td class="fv" colspan="3"><?= htmlspecialchars(up($assoc['filiacao'] ?? '')) ?></td>
     </tr>
     <tr>
         <td class="fl">RG:</td>
@@ -45,7 +45,7 @@ docHead('Requerimento SDPA – ' . $assoc['nome'], $autoprint);
 <table class="field-table" style="margin-top:6pt">
     <tr>
         <td class="fl">Logradouro:</td>
-        <td class="fv"><?= htmlspecialchars(strtoupper($assoc['endereco'] ?? '')) ?></td>
+        <td class="fv"><?= htmlspecialchars(up($assoc['endereco'] ?? '')) ?></td>
         <td class="fl" style="padding-left:16pt">Nº:</td>
         <td class="fv"><?= htmlspecialchars($assoc['numero'] ?: 'S/N') ?></td>
     </tr>

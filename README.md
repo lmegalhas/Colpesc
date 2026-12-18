@@ -5,6 +5,12 @@ miguel luiz al rights reserverd
 
 Aplicação PHP (PostgreSQL) para gestão de associados, emissão de documentos, chat interno e painel administrativo com trilha de auditoria.
 
+🆕 Novidades da versão 2.0
+- **Visual "Liquid Glass"**: superfícies de vidro translúcido com fundo em movimento, luz que acompanha o cursor, botões em gel e animações de entrada, nos temas claro e escuro (inclusive login, chat, backup e administradores). Respeita "reduzir movimento" e tem alternativa para navegadores sem desfoque.
+- **Campo de pesquisa padronizado** em todas as telas (associados, gerar documento, histórico, chat e relatórios): botão limpar, Esc, setas nas sugestões e atalho `/` para pesquisar (`public/js/search.js`).
+- **Documentos reorganizados**: todos usam a mesma base (`public/docs/doc_base.php`), com dados da colônia num único lugar, maiúsculas corretas com acento (JOÃO, CONCEIÇÃO), bloqueio para contas somente leitura em todos os documentos e sem entradas duplicadas no histórico.
+- Logo do menu corrigido.
+
 📌 Funcionalidades principais
 - Autenticação de administradores (nível comum e super) com bloqueio por IP e rate limit de login.
 - Cadastro completo de associados com upload seguro de foto, edição e visualização.
